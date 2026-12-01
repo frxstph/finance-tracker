@@ -116,8 +116,13 @@ Done in v1.12–v1.14: receipt scan, app lock (PIN + fingerprint/face), CSV
 export, due date reminders, home screen widget, Choose photos (add up to 30
 receipts at once with a check-before-adding review).
 
-**Next (design ready):** Paid off section on the Loans tab (see the
-"Paid-off loans" canvas); a few changes still to come.
+**Next (design ready):**
+- Savings in Monthly: its own section under Bills with "Set aside" and a
+  "Saved so far" total. Works like a bill underneath (leaves Cash on hand
+  and Safe to spend) but isn't counted as spending. Old savings bills move
+  over from the ⋮ menu. See the "Savings in Monthly" canvas.
+- Paid off section on the Loans tab (see the "Paid-off loans" canvas); a
+  few changes still to come.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
 it).
