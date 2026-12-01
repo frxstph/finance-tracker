@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
+import '../domain/paid_off.dart';
 import '../domain/summary.dart';
 import '../state/app_state.dart';
 import 'loan_form_page.dart';
 import 'pay_pages.dart';
+import 'entry_detail_page.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/empty_state.dart';
@@ -33,11 +35,12 @@ class LoansPage extends StatelessWidget {
         onAction: () => showNewLoanForm(context),
       );
     }
+    final split = splitPaidOff(loans, state.allEntries);
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
       children: <Widget>[
         const MonthSwitcher(),
-        for (final l in loans)
+        for (final l in split.open)
           _LoanCard(
             loan: l,
             paid: state.loanPaid(l),
@@ -46,7 +49,128 @@ class LoansPage extends StatelessWidget {
             photo: state.loanPhotoFile(l),
             month: state.monthKeyValue,
           ),
+        if (split.open.isEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 8, 4, 16),
+            child: Text('Nothing left to pay on any loan.'),
+          ),
+        if (split.paidOff.isNotEmpty) _PaidOffSection(split: split),
       ],
+    );
+  }
+}
+
+/// Loans with nothing left to pay, closed by default so they stay out of
+/// the way: a count and the total paid off. Opened, one line per loan.
+class _PaidOffSection extends StatelessWidget {
+  const _PaidOffSection({required this.split});
+
+  final LoanSplit split;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final small = theme.textTheme.bodyMedium
+        ?.copyWith(fontFeatures: tabularFigures, color: muted);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text('Paid off · ${split.paidOff.length}',
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600)),
+        subtitle: Text('${formatPeso(split.paidOffTotal)} paid in full',
+            style: small),
+        children: <Widget>[
+          for (final p in split.paidOff)
+            ListTile(
+              title: Text(p.loan.name, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                p.finishedMonth == null
+                    ? 'Paid off'
+                    : 'Finished ${shortMonthLabel(p.finishedMonth!)}',
+                style: small,
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(formatPeso(p.paid),
+                      style: theme.textTheme.bodyLarge
+                          ?.copyWith(fontFeatures: tabularFigures)),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right, color: muted),
+                ],
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => _PaidOffLoanPage(loanId: p.loan.id),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A paid-off loan's full card, photo and every payment made on it.
+class _PaidOffLoanPage extends StatelessWidget {
+  const _PaidOffLoanPage({required this.loanId});
+
+  final int? loanId;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final loan = state.loanById(loanId);
+    if (loan == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('This loan no longer exists.')),
+      );
+    }
+    final theme = Theme.of(context);
+    final payments = <Entry>[
+      for (final e in state.allEntries)
+        if (e.type == EntryType.loanPayment && e.loanId == loan.id) e,
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    return Scaffold(
+      appBar: AppBar(title: Text(loan.name)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        children: <Widget>[
+          _LoanCard(
+            loan: loan,
+            paid: state.loanPaid(loan),
+            balance: state.loanBalanceOf(loan),
+            due: state.loanDueOf(loan),
+            photo: state.loanPhotoFile(loan),
+            month: state.monthKeyValue,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
+            child: Text('Payments (${payments.length})',
+                style: theme.textTheme.titleMedium),
+          ),
+          for (final e in payments)
+            ListTile(
+              title: Text(dayLabel(parseDateKey(e.date))),
+              subtitle: e.note.trim().isEmpty ? null : Text(e.note.trim()),
+              trailing: Text(
+                formatPeso(e.amount),
+                style: theme.textTheme.bodyLarge
+                    ?.copyWith(fontFeatures: tabularFigures),
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => EntryDetailPage(entryId: e.id!),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -36,6 +36,7 @@ class MonthSummary {
     required this.openingCash,
     required this.incomesLeft,
     required this.receivedIncomeIds,
+    this.saved = 0,
   });
 
   /// "yyyy-MM"
@@ -45,8 +46,17 @@ class MonthSummary {
   /// Money received from new loans this month. Raises cash; not income.
   final int loanReceived;
 
-  /// Bills + one-time + daily. Never includes loan payments.
+  /// Bills + one-time + daily. Never includes loan payments. Includes
+  /// money set aside for savings (see [saved]), since it left cash the same
+  /// way.
   final int spent;
+
+  /// Money set aside for savings this month: bill entries for savings
+  /// bills. Part of [spent] for the cash maths, but not spending.
+  final int saved;
+
+  /// Bill entries this month that were real bills, not savings.
+  int get billsPaid => (breakdown[EntryType.bill] ?? 0) - saved;
   final int loanPaid;
 
   /// Across all loans and all time, each clamped at 0.
@@ -60,6 +70,24 @@ class MonthSummary {
         for (final st in billStatus.values)
           if (st.left > 0) st,
       ];
+
+  /// Bills (not savings) with payments still to make this month.
+  List<BillStatus> get payBillsLeft => <BillStatus>[
+        for (final st in billsLeft)
+          if (!st.bill.savings) st,
+      ];
+
+  /// Savings still to set aside this month.
+  List<BillStatus> get savingsLeft => <BillStatus>[
+        for (final st in billsLeft)
+          if (st.bill.savings) st,
+      ];
+
+  int get payBillsLeftAmount =>
+      payBillsLeft.fold<int>(0, (sum, st) => sum + st.leftAmount);
+
+  int get savingsLeftAmount =>
+      savingsLeft.fold<int>(0, (sum, st) => sum + st.leftAmount);
 
   /// The bills in [billsLeft].
   List<Bill> get unpaidBills =>
@@ -228,10 +256,13 @@ MonthSummary computeSummary({
   };
   final paidBillIds = <int>{};
   final billPayments = <int, int>{};
+  final savingsIds = savingsBillIds(bills);
+  var saved = 0;
 
   for (final e in entries) {
     if (!isInMonth(e.date, month)) continue;
     breakdown[e.type] = breakdown[e.type]! + e.amount;
+    if (isSavingsEntry(e, savingsIds)) saved += e.amount;
     if (e.type == EntryType.bill && e.billId != null) {
       paidBillIds.add(e.billId!);
       billPayments[e.billId!] = (billPayments[e.billId!] ?? 0) + 1;
@@ -288,7 +319,31 @@ MonthSummary computeSummary({
           i,
     ],
     receivedIncomeIds: receivedIncomeIds,
+    saved: saved,
   );
+}
+
+/// Ids of the savings bills in [bills], archived ones included.
+Set<int> savingsBillIds(Iterable<Bill> bills) => <int>{
+      for (final b in bills)
+        if (b.savings && b.id != null) b.id!,
+    };
+
+/// True when [e] is money set aside for one of [savingsIds].
+bool isSavingsEntry(Entry e, Set<int> savingsIds) =>
+    e.type == EntryType.bill &&
+    e.billId != null &&
+    savingsIds.contains(e.billId);
+
+/// Everything ever set aside for each savings bill: id -> total centavos.
+Map<int, int> savedSoFar(Iterable<Entry> entries, Iterable<Bill> bills) {
+  final ids = savingsBillIds(bills);
+  final totals = <int, int>{};
+  for (final e in entries) {
+    if (!isSavingsEntry(e, ids)) continue;
+    totals[e.billId!] = (totals[e.billId!] ?? 0) + e.amount;
+  }
+  return totals;
 }
 
 /// One month of the "if everything is paid" forecast.

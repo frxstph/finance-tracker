@@ -54,6 +54,7 @@ class AppState extends ChangeNotifier {
   List<Entry> _entries = const <Entry>[];
   MonthSummary _summary = MonthSummary.empty(monthKey(DateTime.now()));
   Map<int, int> _loanTotals = const <int, int>{};
+  Map<int, int> _savedSoFar = const <int, int>{};
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -62,6 +63,33 @@ class AppState extends ChangeNotifier {
   List<Bill> get bills => _bills;
   List<Bill> get activeBills => _bills.where((b) => b.active).toList();
   List<Bill> get archivedBills => _bills.where((b) => !b.active).toList();
+
+  /// Bills that are not savings, for the Bills section.
+  List<Bill> get activePayBills =>
+      _bills.where((b) => b.active && !b.savings).toList();
+  List<Bill> get archivedPayBills =>
+      _bills.where((b) => !b.active && !b.savings).toList();
+
+  /// Savings, for the Savings section.
+  List<Bill> get activeSavings =>
+      _bills.where((b) => b.active && b.savings).toList();
+  List<Bill> get archivedSavings =>
+      _bills.where((b) => !b.active && b.savings).toList();
+
+  /// Everything ever set aside for [bill] (a savings bill).
+  int savedSoFarOf(Bill bill) =>
+      bill.id == null ? 0 : (_savedSoFar[bill.id] ?? 0);
+
+  /// Every entry except money set aside for savings: what the Spending
+  /// chart counts.
+  List<Entry> get spendingEntries {
+    final ids = savingsBillIds(_bills);
+    if (ids.isEmpty) return _entries;
+    return <Entry>[
+      for (final e in _entries)
+        if (!isSavingsEntry(e, ids)) e,
+    ];
+  }
   List<Loan> get loans => _loans;
   List<IncomeSource> get incomes => _incomes;
   List<PayAccount> get accounts => _accounts;
@@ -350,6 +378,7 @@ class AppState extends ChangeNotifier {
 
   void _recompute() {
     _loanTotals = loanPaymentTotals(_entries);
+    _savedSoFar = savedSoFar(_entries, _bills);
     _summary = computeSummary(
       month: monthKeyValue,
       entries: _entries,
@@ -487,6 +516,12 @@ class AppState extends ChangeNotifier {
     await _reloadBills();
   }
 
+  /// Moves [bill] between Bills and Savings. Its payments stay linked.
+  Future<void> setBillSavings(Bill bill, bool savings) async {
+    await _repo.updateBill(bill.copyWith(savings: savings));
+    await _reloadBills();
+  }
+
   Future<void> setBillActive(Bill bill, bool active) async {
     await _repo.updateBill(bill.copyWith(active: active));
     await _reloadBills();
@@ -497,8 +532,9 @@ class AppState extends ChangeNotifier {
     final id = bill.id;
     if (id == null) return;
     if (await _repo.billHasEntries(id)) {
-      throw const ActionNotAllowed(
-          'This bill has payments, so it can only be archived.');
+      throw ActionNotAllowed(bill.savings
+          ? 'Money was set aside for this, so it can only be archived.'
+          : 'This bill has payments, so it can only be archived.');
     }
     await _repo.deleteBill(id);
     await _reloadBills();

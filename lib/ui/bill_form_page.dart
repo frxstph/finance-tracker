@@ -10,12 +10,12 @@ import 'theme.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 
-/// Opens the form to add a new bill.
-Future<void> showNewBillForm(BuildContext context) {
+/// Opens the form to add a new bill, or new savings when [savings].
+Future<void> showNewBillForm(BuildContext context, {bool savings = false}) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => const BillFormPage(),
+      builder: (_) => BillFormPage(savings: savings),
     ),
   );
 }
@@ -34,9 +34,13 @@ Future<void> showEditBillForm(BuildContext context, Bill bill) {
 /// daily, one time), when it starts, and whether it stops after a number of
 /// payments.
 class BillFormPage extends StatefulWidget {
-  const BillFormPage({super.key, this.existing});
+  const BillFormPage({super.key, this.existing, this.savings = false});
 
   final Bill? existing;
+
+  /// New savings instead of a new bill. Ignored when editing: the bill's own
+  /// flag is used.
+  final bool savings;
 
   @override
   State<BillFormPage> createState() => _BillFormPageState();
@@ -57,6 +61,8 @@ class _BillFormPageState extends State<BillFormPage> {
   String? _timesError;
 
   bool get _isEditing => widget.existing != null;
+
+  bool get _isSavings => widget.existing?.savings ?? widget.savings;
 
   @override
   void initState() {
@@ -160,7 +166,9 @@ class _BillFormPageState extends State<BillFormPage> {
     }
 
     final existing = widget.existing;
-    final bill = (existing ?? Bill(name: name, amount: amount)).copyWith(
+    final bill =
+        (existing ?? Bill(name: name, amount: amount, savings: _isSavings))
+            .copyWith(
       name: name,
       amount: amount,
       frequency: _frequency,
@@ -190,7 +198,9 @@ class _BillFormPageState extends State<BillFormPage> {
     final start = _start;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit bill' : 'New bill'),
+        title: Text(_isSavings
+            ? (_isEditing ? 'Edit savings' : 'New savings')
+            : (_isEditing ? 'Edit bill' : 'New bill')),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.only(right: 8),

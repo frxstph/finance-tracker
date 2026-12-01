@@ -64,10 +64,14 @@ class EntryDetailPage extends StatelessWidget {
         : entry.type.needsLoan
             ? state.loanById(entry.loanId)?.name
             : null;
+    final typeLabel = entry.type == EntryType.bill &&
+            (state.billById(entry.billId)?.savings ?? false)
+        ? 'Savings'
+        : entry.type.label;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(entry.type.label),
+        title: Text(typeLabel),
         actions: <Widget>[
           IconButton(
             tooltip: 'Edit',
@@ -114,7 +118,7 @@ class EntryDetailPage extends StatelessWidget {
           ),
           ListTile(
             leading: Icon(iconForType(entry.type)),
-            title: Text(entry.type.label),
+            title: Text(typeLabel),
             subtitle: linked == null ? null : Text(linked),
           ),
           ListTile(

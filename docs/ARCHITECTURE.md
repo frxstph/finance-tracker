@@ -751,3 +751,41 @@ each draft keeps its match (`ImportDraft.match`, `typeLabel`), "Ticked
 ones go in as" only changes unmatched drafts, Fix one offers the matched
 type as a chip, and entries are saved with `loanId` / `billId`; the summary
 counts loan and bill payments separately.
+
+## 37. v1.18 Savings in Monthly
+
+A savings is a `Bill` with `savings = true` (schema v7:
+`bills.savings INTEGER NOT NULL DEFAULT 0`; backup version 6, older
+backups read as bills). It works like a bill underneath: it has a
+schedule, setting it aside is a `bill` entry linked by `billId`, it leaves
+cash, and Left to pay, Safe to spend, Net position and the forecast keep
+it aside. What differs:
+- Monthly tab: its own **Savings** section under Bills, in the same plain
+  style ("1 to set aside · ₱1,000", "All set aside this month"). The
+  button says **Set aside**, the chip "✓ Set aside", and each tile adds
+  "Saved so far ₱X": every entry ever linked to it
+  (`savedSoFar(entries, bills)`, archived savings included).
+- Add to Monthly offers Monthly income / Bill / **Savings**; the form
+  title says New savings / Edit savings.
+- ⋮ menu: **Move to Savings** on a bill, **Move to Bills** on a savings
+  (`AppState.setBillSavings`); entries stay linked, so history moves with
+  it.
+- `MonthSummary.saved` (set aside this month) and `billsPaid` (bill
+  entries minus savings); `payBillsLeft` / `savingsLeft` split
+  `billsLeft`. `spent` still includes savings so the cash maths is
+  unchanged. Dashboard: Left to pay detail "1 bill, 1 savings, 1 loan
+  due"; This month shows Bills and Savings as separate lines.
+- Spending chart uses `AppState.spendingEntries` (every entry except
+  savings), so setting money aside is not spending.
+- Entry page labels a savings entry "Savings".
+
+## 38. v1.18 Paid off section on the Loans tab
+
+`domain/paid_off.dart` (unit tested) `splitPaidOff(loans, entries)`:
+loans with a balance stay as cards in their usual order; loans with
+nothing left go into **Paid off**, most recently finished first
+(`finishedMonth` = month of the last loan payment). The section is a card
+at the bottom, closed by default: "Paid off · 2" and "₱25,600 paid in
+full". Opened, one line per loan (name, "Finished Nov 2026", amount
+paid, ›); tapping opens the loan's full card (photo included) with every
+payment listed, each opening its entry.

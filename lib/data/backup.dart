@@ -12,13 +12,14 @@ import '../domain/models.dart';
 import 'photos.dart';
 import 'repository.dart';
 
-const int backupVersion = 5;
+const int backupVersion = 6;
 
 /// Backup versions this app can restore. Version 1 has no loan plans; its
 /// loans read as "pay in full". Versions 1 and 2 have no monthly incomes.
 /// Versions 1 to 3 have no bill schedules: their bills read as monthly.
 /// Versions 1 to 4 have no payment accounts or loan due days.
-const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5};
+/// Versions 1 to 5 have no savings: their bills read as bills.
+const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5, 6};
 const String _dataFileName = 'data.json';
 const String _receiptsPrefix = 'receipts/';
 

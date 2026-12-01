@@ -404,9 +404,11 @@ class _NowCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context).summary;
+    final bills = s.payBillsLeft.length;
+    final savings = s.savingsLeft.length;
     final leftParts = <String>[
-      if (s.billsLeftCount > 0)
-        '${s.billsLeftCount} ${s.billsLeftCount == 1 ? 'bill' : 'bills'}',
+      if (bills > 0) '$bills ${bills == 1 ? 'bill' : 'bills'}',
+      if (savings > 0) '$savings savings',
       if (s.loanDueCount > 0)
         '${s.loanDueCount} ${s.loanDueCount == 1 ? 'loan' : 'loans'} due',
     ];
@@ -764,13 +766,21 @@ class _BreakdownCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Text('This month', style: theme.textTheme.titleSmall),
             ),
-            for (final t in _order)
+            for (final t in _order) ...<Widget>[
               _flowTile(
                 context,
                 iconForType(t),
                 _label(t),
-                t.isMoneyIn ? (s.breakdown[t] ?? 0) : -(s.breakdown[t] ?? 0),
+                t == EntryType.bill
+                    ? -s.billsPaid
+                    : t.isMoneyIn
+                        ? (s.breakdown[t] ?? 0)
+                        : -(s.breakdown[t] ?? 0),
               ),
+              if (t == EntryType.bill && s.saved != 0)
+                _flowTile(
+                    context, Icons.savings_outlined, 'Savings', -s.saved),
+            ],
             if (s.adjustments != 0)
               _flowTile(context, iconForType(EntryType.adjustIn),
                   _label(EntryType.adjustIn), s.adjustments),

@@ -59,27 +59,33 @@ Future<void> showReceiveIncome(BuildContext context, IncomeSource source) {
 /// "Monthly bill · November 2026", "Weekly bill · 3 of 4 this month".
 String _billWhat(AppState state, Bill bill) {
   final st = state.billStatusOf(bill);
-  final kind = '${bill.frequency.label} bill';
+  final noun = bill.savings ? 'savings' : 'bill';
+  final kind = '${bill.frequency.label} $noun';
   if (st == null || st.due <= 1) {
     return bill.frequency == BillFrequency.once
-        ? 'One-time bill'
+        ? 'One-time $noun'
         : '$kind · ${monthLabel(state.month)}';
   }
   final next = st.paid + 1 > st.due ? st.due : st.paid + 1;
   return '$kind · $next of ${st.due} this month';
 }
 
-/// Pay [bill] for the selected month: its usual amount, photo, confirm.
+/// Pay [bill] (or set aside savings) for the selected month: its usual
+/// amount, photo, confirm.
 Future<void> showPayBill(BuildContext context, Bill bill) {
   final state = AppScope.read(context);
   return _open(
     context,
     ConfirmPaymentPage(
-      title: 'Pay ${bill.name}',
+      title: bill.savings ? 'Set aside ${bill.name}' : 'Pay ${bill.name}',
       what: _billWhat(state, bill),
       initialAmount: bill.amount,
       initialDate: _defaultPayDate(state),
-      photoLabel: 'Add photo of receipt',
+      photoLabel:
+          bill.savings ? 'Add photo (optional)' : 'Add photo of receipt',
+      confirmLabel: bill.savings ? 'Confirm set aside' : 'Confirm payment',
+      doneVerb: bill.savings ? 'Set aside' : 'Paid',
+      dateLabel: bill.savings ? 'Date set aside' : 'Date paid',
       afterLine: (amount) => amount == bill.amount
           ? 'Usual amount'
           : 'Usual amount ${formatPeso(bill.amount)}',

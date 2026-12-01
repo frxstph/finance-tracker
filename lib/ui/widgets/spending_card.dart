@@ -49,7 +49,8 @@ class _SpendingCardState extends State<SpendingCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = AppScope.of(context);
-    final entries = state.allEntries;
+    // Money set aside for savings is not spending.
+    final entries = state.spendingEntries;
     final today = DateTime.now();
     final Widget body;
     switch (_range) {

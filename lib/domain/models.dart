@@ -115,10 +115,17 @@ class Bill {
     this.frequency = BillFrequency.monthly,
     this.times,
     this.startDate,
+    this.savings = false,
   });
 
   final int? id;
   final String name;
+
+  /// True for money set aside on a schedule (an emergency fund, a baby
+  /// fund). Works like a bill: it is due, it leaves cash when set aside and
+  /// Safe to spend keeps it aside. It shows in its own Savings section and
+  /// is not counted as spending.
+  final bool savings;
 
   /// Amount each time it is due, in centavos.
   final int amount;
@@ -147,6 +154,7 @@ class Bill {
     bool clearTimes = false,
     String? startDate,
     bool clearStartDate = false,
+    bool? savings,
   }) {
     return Bill(
       id: id ?? this.id,
@@ -156,6 +164,7 @@ class Bill {
       frequency: frequency ?? this.frequency,
       times: clearTimes ? null : (times ?? this.times),
       startDate: clearStartDate ? null : (startDate ?? this.startDate),
+      savings: savings ?? this.savings,
     );
   }
 
@@ -168,10 +177,12 @@ class Bill {
       'frequency': frequency.dbValue,
       'times': times,
       'start_date': startDate,
+      'savings': savings ? 1 : 0,
     };
   }
 
   /// Rows from before schedules existed read as monthly, no end, no start.
+  /// Rows from before savings existed read as bills.
   factory Bill.fromMap(Map<String, Object?> map) {
     final freq = map['frequency'];
     final start = map['start_date'];
@@ -185,6 +196,7 @@ class Bill {
           : BillFrequency.fromDb(_str(freq, 'frequency')),
       times: _intOrNull(map['times'], 'times'),
       startDate: start == null ? null : _str(start, 'start_date'),
+      savings: _int(map['savings'] ?? 0, 'savings') != 0,
     );
   }
 }

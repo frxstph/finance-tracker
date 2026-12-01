@@ -79,7 +79,7 @@ class _HomeShellState extends State<HomeShell> {
     ];
   }
 
-  /// On the Monthly tab, ask whether to add income or a bill.
+  /// On the Monthly tab, ask whether to add income, a bill or savings.
   Future<void> _chooseMonthlyAdd() async {
     final choice = await showModalBottomSheet<int>(
       context: context,
@@ -100,6 +100,12 @@ class _HomeShellState extends State<HomeShell> {
               subtitle: const Text('Monthly, weekly, daily or one time'),
               onTap: () => Navigator.of(sheetContext).pop(1),
             ),
+            ListTile(
+              leading: const Icon(Icons.savings_outlined),
+              title: const Text('Savings'),
+              subtitle: const Text('Money you set aside on a schedule'),
+              onTap: () => Navigator.of(sheetContext).pop(2),
+            ),
             const SizedBox(height: 8),
           ],
         ),
@@ -109,7 +115,7 @@ class _HomeShellState extends State<HomeShell> {
     if (choice == 0) {
       await showNewIncomeDialog(context);
     } else {
-      await showNewBillForm(context);
+      await showNewBillForm(context, savings: choice == 2);
     }
   }
 

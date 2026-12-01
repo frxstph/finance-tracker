@@ -12,12 +12,13 @@ import 'widgets/dialogs.dart';
 import 'widgets/month_switcher.dart';
 import 'widgets/name_amount_dialog.dart';
 
-enum _BillAction { edit, archive, unarchive, delete }
+enum _BillAction { edit, toSavings, toBills, archive, unarchive, delete }
 
 enum _IncomeAction { edit, archive, unarchive, delete }
 
-/// The Monthly tab: money that comes in every month (with its day) and
-/// bills that go out every month, each with this month's status.
+/// The Monthly tab: money that comes in every month (with its day), bills
+/// that go out every month and savings set aside every month, each with
+/// this month's status.
 class BillsPage extends StatelessWidget {
   const BillsPage({super.key});
 
@@ -26,8 +27,10 @@ class BillsPage extends StatelessWidget {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final s = state.summary;
-    final active = state.activeBills;
-    final archived = state.archivedBills;
+    final active = state.activePayBills;
+    final archived = state.archivedPayBills;
+    final savings = state.activeSavings;
+    final archivedSavings = state.archivedSavings;
     final incomes = state.activeIncomes;
     final archivedIncomes = state.archivedIncomes;
     final sectionStyle = theme.textTheme.titleMedium;
@@ -87,9 +90,10 @@ class BillsPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
             child: Text(
-              s.billsLeftCount == 0
+              s.payBillsLeft.isEmpty
                   ? 'Nothing left to pay this month'
-                  : '${s.billsLeftCount} to pay · ${formatPeso(s.billsLeftAmount)}',
+                  : '${s.payBillsLeft.length} to pay · '
+                      '${formatPeso(s.payBillsLeftAmount)}',
               style: noteStyle,
             ),
           ),
@@ -106,6 +110,49 @@ class BillsPage extends StatelessWidget {
             title: Text('Archived bills (${archived.length})'),
             children: <Widget>[
               for (final b in archived) _BillTile(bill: b, status: null),
+            ],
+          ),
+        const Divider(height: 32),
+
+        // Savings
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          child: Text('Savings', style: sectionStyle),
+        ),
+        if (savings.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            child: Text(
+              s.savingsLeft.isEmpty
+                  ? 'All set aside this month'
+                  : '${s.savingsLeft.length} to set aside · '
+                      '${formatPeso(s.savingsLeftAmount)}',
+              style: noteStyle,
+            ),
+          ),
+        for (final b in savings)
+          _BillTile(
+            bill: b,
+            status: state.billStatusOf(b),
+            savedSoFar: state.savedSoFarOf(b),
+          ),
+        if (savings.isEmpty)
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: const Text('Add savings'),
+            subtitle: const Text('Money you set aside on a schedule'),
+            onTap: () => showNewBillForm(context, savings: true),
+          ),
+        if (archivedSavings.isNotEmpty)
+          ExpansionTile(
+            title: Text('Archived savings (${archivedSavings.length})'),
+            children: <Widget>[
+              for (final b in archivedSavings)
+                _BillTile(
+                  bill: b,
+                  status: null,
+                  savedSoFar: state.savedSoFarOf(b),
+                ),
             ],
           ),
       ],
@@ -212,9 +259,16 @@ class _IncomeTile extends StatelessWidget {
 }
 
 class _BillTile extends StatelessWidget {
-  const _BillTile({required this.bill, required this.status});
+  const _BillTile({
+    required this.bill,
+    required this.status,
+    this.savedSoFar = 0,
+  });
 
   final Bill bill;
+
+  /// Everything set aside so far, for savings.
+  final int savedSoFar;
 
   /// This month's due and paid counts; null when archived.
   final BillStatus? status;
@@ -231,7 +285,8 @@ class _BillTile extends StatelessWidget {
       final why = billNotDueReason(bill, month);
       return why == null ? schedule : '$schedule · $why';
     }
-    if (st.due > 1) return '$schedule · ${st.paid} of ${st.due} paid';
+    final done = bill.savings ? 'set aside' : 'paid';
+    if (st.due > 1) return '$schedule · ${st.paid} of ${st.due} $done';
     return schedule;
   }
 
@@ -241,6 +296,14 @@ class _BillTile extends StatelessWidget {
       switch (action) {
         case _BillAction.edit:
           await showEditBillForm(context, bill);
+        case _BillAction.toSavings:
+          await state.setBillSavings(bill, true);
+          if (!context.mounted) return;
+          showMessage(context, '${bill.name} moved to Savings');
+        case _BillAction.toBills:
+          await state.setBillSavings(bill, false);
+          if (!context.mounted) return;
+          showMessage(context, '${bill.name} moved to Bills');
         case _BillAction.archive:
           await state.setBillActive(bill, false);
         case _BillAction.unarchive:
@@ -249,7 +312,9 @@ class _BillTile extends StatelessWidget {
           final ok = await confirm(
             context,
             title: 'Delete ${bill.name}?',
-            message: 'This bill will be removed.',
+            message: bill.savings
+                ? 'This savings will be removed.'
+                : 'This bill will be removed.',
             confirmLabel: 'Delete',
             destructive: true,
           );
@@ -276,24 +341,28 @@ class _BillTile extends StatelessWidget {
     } else if (st.left == 0) {
       trailingState = Chip(
         avatar: Icon(Icons.check, size: 16, color: incomeColor(context)),
-        label: const Text('Paid'),
+        label: Text(bill.savings ? 'Set aside' : 'Paid'),
         visualDensity: VisualDensity.compact,
       );
     } else {
       trailingState = FilledButton.tonal(
         onPressed: () => _pay(context),
-        child: const Text('Pay'),
+        child: Text(bill.savings ? 'Set aside' : 'Pay'),
       );
     }
 
+    final lineStyle =
+        theme.textTheme.bodyMedium?.copyWith(fontFeatures: tabularFigures);
     return ListTile(
       title: Text(bill.name),
-      subtitle: Text(
-        _statusLine(st, month),
-        style: theme.textTheme.bodyMedium?.copyWith(
-          fontFeatures: tabularFigures,
-        ),
-      ),
+      subtitle: bill.savings
+          ? Text(
+              '${_statusLine(st, month)}\n'
+              'Saved so far ${formatPeso(savedSoFar)}',
+              style: lineStyle,
+            )
+          : Text(_statusLine(st, month), style: lineStyle),
+      isThreeLine: bill.savings,
       onTap: () => showEditBillForm(context, bill),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -307,6 +376,16 @@ class _BillTile extends StatelessWidget {
                 value: _BillAction.edit,
                 child: Text('Edit'),
               ),
+              if (bill.savings)
+                const PopupMenuItem<_BillAction>(
+                  value: _BillAction.toBills,
+                  child: Text('Move to Bills'),
+                )
+              else
+                const PopupMenuItem<_BillAction>(
+                  value: _BillAction.toSavings,
+                  child: Text('Move to Savings'),
+                ),
               if (bill.active)
                 const PopupMenuItem<_BillAction>(
                   value: _BillAction.archive,

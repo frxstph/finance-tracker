@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-const int schemaVersion = 6;
+const int schemaVersion = 7;
 const String databaseFileName = 'finance.db';
 
 const List<String> _schemaV1 = <String>[
@@ -82,6 +82,11 @@ CREATE TABLE accounts (
   'ALTER TABLE loans ADD COLUMN due_day INTEGER',
 ];
 
+/// Version 7: a bill can be savings (money set aside on a schedule).
+const List<String> _upgradeToV7 = <String>[
+  'ALTER TABLE bills ADD COLUMN savings INTEGER NOT NULL DEFAULT 0',
+];
+
 /// Opens (and creates on first run) the app database.
 Future<Database> openAppDatabase() async {
   final dir = await getDatabasesPath();
@@ -110,6 +115,9 @@ Future<Database> openAppDatabase() async {
       for (final sql in _upgradeToV6) {
         await db.execute(sql);
       }
+      for (final sql in _upgradeToV7) {
+        await db.execute(sql);
+      }
     },
     onUpgrade: (Database db, int oldVersion, int newVersion) async {
       if (oldVersion < 2) {
@@ -134,6 +142,11 @@ Future<Database> openAppDatabase() async {
       }
       if (oldVersion < 6) {
         for (final sql in _upgradeToV6) {
+          await db.execute(sql);
+        }
+      }
+      if (oldVersion < 7) {
+        for (final sql in _upgradeToV7) {
           await db.execute(sql);
         }
       }
