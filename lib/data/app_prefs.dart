@@ -12,11 +12,6 @@ class AppPrefs extends ChangeNotifier {
   final File _file;
   bool _reminders = false;
   int _usdRate = 6400;
-  bool _grouped = false;
-
-  /// Try new look: Entries and Monthly show their rows in white rounded
-  /// cards (one per day, one per section) on a tinted page. Off by default.
-  bool get grouped => _grouped;
 
   /// Pesos per US dollar, in centavos (6400 = ₱64.00 per \$1). Converts
   /// dollar accounts (Wise) for typing in and showing.
@@ -36,7 +31,6 @@ class AppPrefs extends ChangeNotifier {
           prefs._reminders = json['reminders'] == true;
           final rate = json['usd_rate'];
           if (rate is int && rate > 0) prefs._usdRate = rate;
-          prefs._grouped = json['grouped'] == true;
         }
       }
     } catch (_) {
@@ -58,18 +52,11 @@ class AppPrefs extends ChangeNotifier {
     await _save();
   }
 
-  Future<void> setGrouped(bool on) async {
-    _grouped = on;
-    notifyListeners();
-    await _save();
-  }
-
   Future<void> _save() async {
     final tmp = File('${_file.path}.tmp');
     await tmp.writeAsString(jsonEncode(<String, Object?>{
       'reminders': _reminders,
       'usd_rate': _usdRate,
-      'grouped': _grouped,
     }), flush: true);
     await tmp.rename(_file.path);
   }

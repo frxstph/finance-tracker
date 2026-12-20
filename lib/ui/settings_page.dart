@@ -250,16 +250,6 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => showUsdRateDialog(context),
           ),
           const Divider(),
-          heading('Try new look'),
-          SwitchListTile(
-            secondary: const Icon(Icons.view_agenda_outlined),
-            title: const Text('Grouped cards'),
-            subtitle: const Text('Entries and Monthly show their rows in '
-                'clean cards, one per day or section'),
-            value: prefs.grouped,
-            onChanged: (on) => prefs.setGrouped(on),
-          ),
-          const Divider(),
           heading('Books'),
           ListTile(
             leading: const Icon(Icons.menu_book_outlined),

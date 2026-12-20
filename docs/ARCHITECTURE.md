@@ -921,22 +921,27 @@ savings, budget and receipt photos.
   confirmation; not book 1, not the open one).
 - Backups and CSV exports are per book.
 
-## 44. v1.24.1 Try new look: Grouped cards (test switch)
+## 44. v1.25 Grouped cards and parallax headers (Entries, Monthly)
 
-v1.24 tried parallax on the Dashboard and app-wide card shadows. Neither
-felt better, so v1.24.1 removed both and tries one thing instead, on the
-two busiest tabs.
+Tried first behind test switches: v1.24 had parallax on the Dashboard and
+app-wide card shadows (dropped, they didn't feel better); v1.24.1 had
+Grouped cards on Entries and Monthly (kept). v1.25 makes the grouped look
+standard and removes the switch (the old prefs.json keys are ignored).
 
-Settings › Try new look › **Grouped cards** (off by default, kept in
-prefs.json as `grouped`, not in backups):
-
-- **Entries:** each day's rows go in one `GroupCard` under its day header.
+- **GroupCard** (widgets/group_card.dart): rows (ListTiles) in one card,
+  rounded 20, with thin inset lines between rows. Light mode: white
+  (surfaceContainerLowest) on two very light green-tinted shadows (1 px
+  and 18 px blur). Dark mode: surfaceContainerHigh, no shadow.
+- **Entries:** each day's rows in one GroupCard under its day header.
 - **Monthly:** the rows of each section (Everyday budget, Monthly income,
-  Bills, Savings) go in one `GroupCard`; the dividers between sections
-  become space. Archived lists stay outside the cards.
-- `GroupCard` (widgets/group_card.dart): rounded 20, white
-  (surfaceContainerLowest) in light mode with two very light green-tinted
-  shadows (1 px and 18 px blur), surfaceContainerHigh and no shadow in
-  dark mode, thin inset lines between rows.
-- The page behind (and the app bar on those two tabs) turns
-  surfaceContainerLow, so the cards stand out without heavy shadows.
+  Bills, Savings) in one GroupCard; space between sections instead of
+  dividers. Archived lists stay outside the cards.
+- Both pages sit on `groupedPageColor` (surfaceContainerLow), and the app
+  bar takes the same colour on those two tabs.
+- **ParallaxHeader** (widgets/parallax_header.dart): the first child of
+  the list (Entries: month, filter chips, total; Monthly: month). It reads
+  the scroll position of the list it is in (`Scrollable.maybeOf`), moves
+  its content down by half the scroll offset (so it travels at half speed)
+  and fades it out over 180 px. A ClipRect keeps the content inside the
+  header's own space, so it slips away behind an edge rather than showing
+  through between cards. Phones set to reduce motion get a plain header.

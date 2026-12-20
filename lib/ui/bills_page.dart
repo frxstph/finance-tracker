@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_prefs.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../state/app_state.dart';
@@ -13,6 +12,7 @@ import 'theme.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/group_card.dart';
 import 'widgets/month_switcher.dart';
+import 'widgets/parallax_header.dart';
 import 'widgets/name_amount_dialog.dart';
 
 enum _BillAction { edit, toSavings, toBills, archive, unarchive, delete }
@@ -41,29 +41,25 @@ class BillsPage extends StatelessWidget {
       fontFeatures: tabularFigures,
       color: theme.colorScheme.onSurfaceVariant,
     );
-    // Try new look: each section's rows in one card on a tinted page.
-    final grouped = PrefsScope.of(context).grouped;
-    final side = grouped ? 20.0 : 16.0;
-    List<Widget> rows(List<Widget> tiles) => grouped && tiles.isNotEmpty
-        ? <Widget>[GroupCard(children: tiles)]
-        : tiles;
-    final gap = grouped
-        ? const SizedBox(height: 24)
-        : const Divider(height: 32);
+    // Each section's rows sit in one card on a tinted page.
+    const side = 20.0;
+    List<Widget> rows(List<Widget> tiles) =>
+        tiles.isEmpty ? tiles : <Widget>[GroupCard(children: tiles)];
+    const gap = SizedBox(height: 24);
 
     final list = ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: <Widget>[
-        const MonthSwitcher(),
+        const ParallaxHeader(child: MonthSwitcher()),
 
         // Everyday budget
         Padding(
-          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
+          padding: const EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Everyday budget', style: sectionStyle),
         ),
         if (state.budget != null) ...<Widget>[
           Padding(
-            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
+            padding: const EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               state.budget!.over
                   ? '${formatPeso(state.budget!.overBy)} over this month'
@@ -95,12 +91,12 @@ class BillsPage extends StatelessWidget {
 
         // Income
         Padding(
-          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
+          padding: const EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Monthly income', style: sectionStyle),
         ),
         if (incomes.isNotEmpty)
           Padding(
-            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
+            padding: const EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               s.incomesLeft.isEmpty
                   ? 'All received this month'
@@ -134,12 +130,12 @@ class BillsPage extends StatelessWidget {
 
         // Bills
         Padding(
-          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
+          padding: const EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Bills', style: sectionStyle),
         ),
         if (active.isNotEmpty)
           Padding(
-            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
+            padding: const EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               s.payBillsLeft.isEmpty
                   ? 'Nothing left to pay this month'
@@ -169,12 +165,12 @@ class BillsPage extends StatelessWidget {
 
         // Savings
         Padding(
-          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
+          padding: const EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Savings', style: sectionStyle),
         ),
         if (savings.isNotEmpty)
           Padding(
-            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
+            padding: const EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               s.savingsLeft.isEmpty
                   ? 'All set aside this month'
@@ -212,9 +208,7 @@ class BillsPage extends StatelessWidget {
           ),
       ],
     );
-    return grouped
-        ? ColoredBox(color: groupedPageColor(context), child: list)
-        : list;
+    return ColoredBox(color: groupedPageColor(context), child: list);
   }
 }
 

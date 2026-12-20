@@ -141,8 +141,8 @@ Done in v1.23: profiles ("books"), such as Personal and Business, each with
 its own accounts, entries, bills and loans, an optional PIN of its own,
 and the widget following the open book.
 
-Testing in v1.24.1: Settings › Try new look › Grouped cards, for the
-Entries and Monthly tabs, to keep or drop after a try.
+Done in v1.25: Entries and Monthly in clean grouped cards, with a
+parallax header that slides away as you scroll.
 
 **Next:** your ideas.
 

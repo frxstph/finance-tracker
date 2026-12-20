@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Try new look ("Grouped cards"): page colour behind the cards. A soft
-/// tint, so the white cards stand out without heavy shadows.
+/// Page colour behind grouped cards (Entries, Monthly). A soft tint, so
+/// the white cards stand out without heavy shadows.
 Color groupedPageColor(BuildContext context) =>
     Theme.of(context).colorScheme.surfaceContainerLow;
 

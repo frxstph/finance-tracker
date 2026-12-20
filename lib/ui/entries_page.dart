@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_prefs.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
@@ -13,6 +12,7 @@ import 'widgets/empty_state.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/group_card.dart';
 import 'widgets/month_switcher.dart';
+import 'widgets/parallax_header.dart';
 
 /// Which entries the list shows.
 enum EntryFilter {
@@ -108,7 +108,6 @@ class _EntriesPageState extends State<EntriesPage> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
-    final grouped = PrefsScope.of(context).grouped;
     final source = _allMonths ? state.allEntries : state.monthEntries;
     final entries = <Entry>[
       for (final e in source)
@@ -116,6 +115,10 @@ class _EntriesPageState extends State<EntriesPage> {
     ];
 
     final children = <Widget>[
+      ParallaxHeader(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
       if (!_allMonths) const MonthSwitcher(),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -149,6 +152,9 @@ class _EntriesPageState extends State<EntriesPage> {
           ),
         ),
       ),
+          ],
+        ),
+      ),
     ];
 
     if (state.loaded && entries.isEmpty) {
@@ -168,7 +174,7 @@ class _EntriesPageState extends State<EntriesPage> {
       final headerStyle = theme.textTheme.labelLarge?.copyWith(
         color: theme.colorScheme.primary,
       );
-      // Grouped cards: each day's rows go in one card.
+      // Each day's rows go in one card under its day header.
       var day = <Widget>[];
       void endDay() {
         if (day.isEmpty) return;
@@ -178,32 +184,25 @@ class _EntriesPageState extends State<EntriesPage> {
 
       for (final e in entries) {
         if (e.date != currentDay) {
-          if (grouped) endDay();
+          endDay();
           currentDay = e.date;
           children.add(Padding(
-            padding: grouped
-                ? const EdgeInsets.fromLTRB(20, 16, 20, 4)
-                : const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
             child: Text(_dayHeader(e.date), style: headerStyle),
           ));
         }
-        final tile = EntryTile(entry: e, onTap: () => _openDetail(e));
-        if (grouped) {
-          day.add(tile);
-        } else {
-          children.add(tile);
-        }
+        day.add(EntryTile(entry: e, onTap: () => _openDetail(e)));
       }
-      if (grouped) endDay();
+      endDay();
     }
 
-    final list = ListView(
-      padding: const EdgeInsets.only(bottom: 96),
-      children: children,
+    return ColoredBox(
+      color: groupedPageColor(context),
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 96),
+        children: children,
+      ),
     );
-    return grouped
-        ? ColoredBox(color: groupedPageColor(context), child: list)
-        : list;
   }
 
   String _dayHeader(String date) {
