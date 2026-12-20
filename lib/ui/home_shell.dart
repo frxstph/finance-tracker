@@ -28,12 +28,22 @@ import 'widgets/name_amount_dialog.dart';
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
+  /// Switches to tab [index] (0 Dashboard, 1 Entries, 2 Monthly, 3 Owed).
+  static void showTab(BuildContext context, int index) {
+    context.findAncestorStateOfType<_HomeShellState>()?._show(index);
+  }
+
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+
+  void _show(int index) {
+    if (index < 0 || index > 3) return;
+    setState(() => _index = index);
+  }
 
   static const List<String> _titles = <String>[
     'Dashboard',

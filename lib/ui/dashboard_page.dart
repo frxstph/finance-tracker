@@ -10,7 +10,10 @@ import '../domain/weeks.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
 import 'widgets/month_switcher.dart';
+import 'home_shell.dart';
 import 'money_page.dart';
+import 'owed_page.dart';
+import 'pay_pages.dart';
 import 'money_sheets.dart';
 import 'budget_sheet.dart';
 import 'widgets/due_day_nudge.dart';
@@ -122,13 +125,7 @@ class _DashboardPageState extends State<DashboardPage> {
               state.budget != null)
             const _BudgetCard(),
           const _NowCards(),
-          if (state.monthKeyValue == state.currentMonthKey) ...<Widget>[
-            const SizedBox(height: 8),
-            const SpendingCard(),
-          ],
         ],
-        const SizedBox(height: 8),
-        const _BreakdownCard(),
       ],
     );
   }
@@ -436,23 +433,245 @@ class _NowCards extends StatelessWidget {
         icon: Icons.account_balance_outlined,
         value: formatPeso(s.stillOwed),
         valueColor: s.stillOwed > 0 ? debtColor(context) : null,
-        detail: state.iOwePeople > 0 ? 'Loans and people' : 'All loans',
+        detail: state.iOwePeople > 0 ? 'Loans and people ›' : 'All loans ›',
+        onTap: () {
+          owedShowsToMe.value = false;
+          HomeShell.showTab(context, 3);
+        },
       ),
       StatCard(
         label: 'Left to pay',
         icon: Icons.receipt_long_outlined,
         value: formatPeso(s.leftToPayAmount),
         valueColor: s.leftToPayAmount > 0 ? billsColor(context) : null,
-        detail: leftDetail,
+        detail: '$leftDetail ›',
+        onTap: () => _showLeftToPay(context),
       ),
       StatCard(
         label: 'Net position',
         icon: Icons.balance_outlined,
         value: formatPeso(s.netPosition),
         valueColor: _signColor(context, s.netPosition),
-        detail: 'After loans and bills',
+        detail: 'After loans and bills ›',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const MonthPage()),
+        ),
       ),
     ]);
+  }
+}
+
+/// Left to pay: everything still due this month (bills, loan payments,
+/// savings), each with its Pay or Set aside button.
+Future<void> _showLeftToPay(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => const _LeftToPaySheet(),
+  );
+}
+
+class _LeftToPaySheet extends StatelessWidget {
+  const _LeftToPaySheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.summary;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    Widget heading(String t) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+          child: Text(t.toUpperCase(),
+              style: theme.textTheme.labelMedium
+                  ?.copyWith(color: muted, fontWeight: FontWeight.w600)),
+        );
+    Widget row(String name, String sub, int amount, String action,
+            VoidCallback onPressed) =>
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(sub),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(formatPeso(amount),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: tabularFigures)),
+              const SizedBox(width: 8),
+              FilledButton.tonal(onPressed: onPressed, child: Text(action)),
+            ],
+          ),
+        );
+    final bills = s.payBillsLeft;
+    final savings = s.savingsLeft;
+    final loans = <MapEntry<Loan, int>>[
+      for (final e in s.loanDues.entries)
+        if (state.loanById(e.key) != null)
+          MapEntry<Loan, int>(state.loanById(e.key)!, e.value),
+    ];
+    final nothing = bills.isEmpty && savings.isEmpty && loans.isEmpty;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 16),
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+              child: Text('Left to pay this month',
+                  style: theme.textTheme.titleLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+              child: Text(
+                formatPeso(s.leftToPayAmount),
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: s.leftToPayAmount > 0 ? billsColor(context) : null,
+                  fontFeatures: tabularFigures,
+                ),
+              ),
+            ),
+            if (nothing)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: Text('Everything is paid this month.'),
+              ),
+            if (bills.isNotEmpty) ...<Widget>[
+              heading('Bills'),
+              for (final st in bills)
+                row(
+                  st.bill.name,
+                  st.left > 1 ? '${st.left} payments left' : 'This month',
+                  st.leftAmount,
+                  'Pay',
+                  () => showPayBill(context, st.bill),
+                ),
+            ],
+            if (loans.isNotEmpty) ...<Widget>[
+              heading('Loans'),
+              for (final l in loans)
+                row(l.key.name, 'Due this month', l.value, 'Pay',
+                    () => showPayLoan(context, l.key)),
+            ],
+            if (savings.isNotEmpty) ...<Widget>[
+              heading('Savings'),
+              for (final st in savings)
+                row(
+                  st.bill.name,
+                  st.bill.keptIn.trim().isEmpty
+                      ? 'This month'
+                      : 'In ${st.bill.keptIn.trim()}',
+                  st.leftAmount,
+                  'Set aside',
+                  () => showPayBill(context, st.bill),
+                ),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    HomeShell.showTab(context, 2);
+                  },
+                  child: const Text('Open the Monthly tab ›'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Net position, opened: how it is worked out, the month's money in and
+/// out, and the Spending chart.
+class MonthPage extends StatelessWidget {
+  const MonthPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = state.summary;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    Widget line(String label, String value, Color? color) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            border: Border(
+                top: BorderSide(color: theme.colorScheme.outlineVariant)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(label,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+              ),
+              Text(value,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                    fontFeatures: tabularFigures,
+                  )),
+            ],
+          ),
+        );
+    return Scaffold(
+      appBar: AppBar(title: Text(monthLabel(state.month))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+        children: <Widget>[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('Net position',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      formatPeso(s.netPosition),
+                      maxLines: 1,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: _signColor(context, s.netPosition),
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  line('Cash on hand', formatPeso(s.cash), null),
+                  line('Bills and savings left', '−${formatPeso(s.billsLeftAmount)}',
+                      s.billsLeftAmount > 0 ? billsColor(context) : null),
+                  line('Still owed (loans and people)',
+                      '−${formatPeso(s.stillOwed)}',
+                      s.stillOwed > 0 ? debtColor(context) : null),
+                  const SizedBox(height: 6),
+                  Text('What you’d have if every bill and debt were paid '
+                      'today.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const _BreakdownCard(),
+          const SizedBox(height: 8),
+          const SpendingCard(),
+        ],
+      ),
+    );
   }
 }
 

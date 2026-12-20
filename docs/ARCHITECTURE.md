@@ -882,3 +882,16 @@ which the Add button reads).
   amount auto-sizes).
 - **Kept in:** a savings fund can say where its money is (`bills.kept_in`),
   shown as "Saved so far ₱6,000 · in GoTyme" and on Your money.
+
+## 42. v1.22 Tiles you can tap
+
+The Dashboard is now Safe to spend, the everyday budget and the four tiles,
+with no scrolling. Each tile's detail line ends with "›":
+- **Cash on hand** → Your money.
+- **Still owed** → the Owed tab on I owe (`HomeShell.showTab`, which other
+  screens use to switch tabs).
+- **Left to pay** → `_LeftToPaySheet`: bills, loan payments and savings
+  still due this month, each with Pay / Set aside, and a link to Monthly.
+- **Net position** → `MonthPage`: how it's worked out (cash on hand − bills
+  and savings left − still owed), the This month breakdown and the
+  Spending chart, which moved off the Dashboard.

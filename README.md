@@ -133,6 +133,10 @@ Done in v1.21: an everyday budget (daily and one-time spending) with a
 Dashboard card and an 80% reminder, Hold off showing how much you'll be
 short (in the app and the widget), and a Kept in label for savings.
 
+Done in v1.22: the four Dashboard tiles open their details (Your money,
+Owed, what's left to pay, and a This month page with the breakdown and
+Spending chart), so the Dashboard fits on one screen.
+
 **Next:** profiles (separate books, such as Personal and Business).
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
