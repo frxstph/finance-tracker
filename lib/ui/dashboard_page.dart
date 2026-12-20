@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../data/app_prefs.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/calc.dart';
@@ -35,13 +34,6 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   bool _forecast = false;
-  final ScrollController _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,11 +43,10 @@ class _DashboardPageState extends State<DashboardPage> {
     }
     final theme = Theme.of(context);
     final forecast = _forecast ? state.forecast : null;
-    // Try new look. Phones set to reduce motion never get the parallax.
-    final parallax = PrefsScope.of(context).parallax &&
-        !MediaQuery.of(context).disableAnimations;
 
-    final top = <Widget>[
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 96),
+      children: <Widget>[
         const MonthSwitcher(),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -110,17 +101,6 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
           ),
-        if (forecast == null) ...<Widget>[
-          if (state.monthKeyValue == state.currentMonthKey)
-            const _OwedToSavingsCard(),
-          if (state.monthKeyValue == state.currentMonthKey)
-            _SafeToSpendCard(
-              s: state.safeToSpendNow,
-              missingDueDays: state.missingDueDays,
-            ),
-        ],
-    ];
-    final rest = <Widget>[
         if (forecast != null) ...<Widget>[
           _ForecastCards(f: forecast),
           const SizedBox(height: 8),
@@ -134,103 +114,19 @@ class _DashboardPageState extends State<DashboardPage> {
             blocks: state.weeksFor(forecast),
           ),
         ] else ...<Widget>[
+          if (state.monthKeyValue == state.currentMonthKey)
+            const _OwedToSavingsCard(),
+          if (state.monthKeyValue == state.currentMonthKey)
+            _SafeToSpendCard(
+              s: state.safeToSpendNow,
+              missingDueDays: state.missingDueDays,
+            ),
           if (state.monthKeyValue == state.currentMonthKey &&
               state.budget != null)
             const _BudgetCard(),
           const _NowCards(),
         ],
-    ];
-
-    if (!parallax) {
-      return ListView(
-        controller: _scroll,
-        padding: const EdgeInsets.only(bottom: 96),
-        children: <Widget>[...top, ...rest],
-      );
-    }
-    return ColoredBox(
-      color: theme.colorScheme.surfaceContainer,
-      child: ListView(
-        controller: _scroll,
-        padding: EdgeInsets.zero,
-        children: <Widget>[
-          _ParallaxLayer(
-            controller: _scroll,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[...top, const SizedBox(height: 12)],
-            ),
-          ),
-          _Sheet(
-            // Tall enough that the page always scrolls a little, so the
-            // effect can be felt even with few cards.
-            minHeight: MediaQuery.sizeOf(context).height * 0.7,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[...rest, const SizedBox(height: 96)],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Try new look: the top of the Dashboard moves at half the scroll speed
-/// and fades out, so the cards below seem to slide up over it.
-class _ParallaxLayer extends StatelessWidget {
-  const _ParallaxLayer({required this.controller, required this.child});
-
-  final ScrollController controller;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      child: child,
-      builder: (context, child) {
-        final y = controller.hasClients && controller.position.hasPixels
-            ? controller.offset.clamp(0.0, double.infinity)
-            : 0.0;
-        return Transform.translate(
-          offset: Offset(0, y * 0.5),
-          child: Opacity(
-            opacity: (1 - y / 320).clamp(0.0, 1.0),
-            child: child,
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Try new look: the rest of the Dashboard on a rounded sheet that casts a
-/// shadow upward over the top part.
-class _Sheet extends StatelessWidget {
-  const _Sheet({required this.minHeight, required this.child});
-
-  final double minHeight;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      constraints: BoxConstraints(minHeight: minHeight),
-      padding: const EdgeInsets.only(top: 16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: scheme.shadow.withValues(alpha: 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, -6),
-          ),
-        ],
-      ),
-      child: child,
+      ],
     );
   }
 }

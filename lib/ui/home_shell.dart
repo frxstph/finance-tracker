@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/app_prefs.dart';
 import '../data/receipt_reader.dart';
 import '../domain/receipt_match.dart';
 import '../state/app_state.dart';
@@ -21,6 +22,7 @@ import 'scan_camera_page.dart';
 import 'theme.dart';
 import 'settings_page.dart';
 import 'widgets/dialogs.dart';
+import 'widgets/group_card.dart';
 import 'widgets/name_amount_dialog.dart';
 
 /// Bottom navigation: Dashboard, Entries, a raised Scan button in the
@@ -392,8 +394,11 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tinted =
+        PrefsScope.of(context).grouped && (_index == 1 || _index == 2);
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: tinted ? groupedPageColor(context) : null,
         title: _title(context),
         actions: _actions(),
       ),

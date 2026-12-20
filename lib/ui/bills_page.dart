@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_prefs.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../state/app_state.dart';
@@ -10,6 +11,7 @@ import 'budget_sheet.dart';
 import 'pay_pages.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
+import 'widgets/group_card.dart';
 import 'widgets/month_switcher.dart';
 import 'widgets/name_amount_dialog.dart';
 
@@ -39,20 +41,29 @@ class BillsPage extends StatelessWidget {
       fontFeatures: tabularFigures,
       color: theme.colorScheme.onSurfaceVariant,
     );
+    // Try new look: each section's rows in one card on a tinted page.
+    final grouped = PrefsScope.of(context).grouped;
+    final side = grouped ? 20.0 : 16.0;
+    List<Widget> rows(List<Widget> tiles) => grouped && tiles.isNotEmpty
+        ? <Widget>[GroupCard(children: tiles)]
+        : tiles;
+    final gap = grouped
+        ? const SizedBox(height: 24)
+        : const Divider(height: 32);
 
-    return ListView(
+    final list = ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: <Widget>[
         const MonthSwitcher(),
 
         // Everyday budget
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Everyday budget', style: sectionStyle),
         ),
         if (state.budget != null) ...<Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               state.budget!.over
                   ? '${formatPeso(state.budget!.overBy)} over this month'
@@ -60,32 +71,36 @@ class BillsPage extends StatelessWidget {
               style: noteStyle,
             ),
           ),
-          ListTile(
-            title: const Text('Daily and one-time'),
-            subtitle:
-                Text('${formatPeso(state.everydayBudget ?? 0)} a month'),
-            trailing: FilledButton.tonal(
-              onPressed: () => showBudgetSheet(context),
-              child: const Text('Edit'),
+          ...rows(<Widget>[
+            ListTile(
+              title: const Text('Daily and one-time'),
+              subtitle:
+                  Text('${formatPeso(state.everydayBudget ?? 0)} a month'),
+              trailing: FilledButton.tonal(
+                onPressed: () => showBudgetSheet(context),
+                child: const Text('Edit'),
+              ),
             ),
-          ),
+          ]),
         ] else
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('Set a budget'),
-            subtitle: const Text('For daily and one-time spending'),
-            onTap: () => showBudgetSheet(context),
-          ),
-        const Divider(height: 32),
+          ...rows(<Widget>[
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Set a budget'),
+              subtitle: const Text('For daily and one-time spending'),
+              onTap: () => showBudgetSheet(context),
+            ),
+          ]),
+        gap,
 
         // Income
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Monthly income', style: sectionStyle),
         ),
         if (incomes.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               s.incomesLeft.isEmpty
                   ? 'All received this month'
@@ -94,17 +109,19 @@ class BillsPage extends StatelessWidget {
               style: noteStyle,
             ),
           ),
-        for (final i in incomes)
-          _IncomeTile(
-            source: i,
-            received: i.id != null && s.receivedIncomeIds.contains(i.id),
-          ),
-        if (incomes.isEmpty)
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('Add monthly income'),
-            onTap: () => showNewIncomeDialog(context),
-          ),
+        ...rows(<Widget>[
+          for (final i in incomes)
+            _IncomeTile(
+              source: i,
+              received: i.id != null && s.receivedIncomeIds.contains(i.id),
+            ),
+          if (incomes.isEmpty)
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Add monthly income'),
+              onTap: () => showNewIncomeDialog(context),
+            ),
+        ]),
         if (archivedIncomes.isNotEmpty)
           ExpansionTile(
             title: Text('Archived income (${archivedIncomes.length})'),
@@ -113,16 +130,16 @@ class BillsPage extends StatelessWidget {
                 _IncomeTile(source: i, received: false),
             ],
           ),
-        const Divider(height: 32),
+        gap,
 
         // Bills
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Bills', style: sectionStyle),
         ),
         if (active.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               s.payBillsLeft.isEmpty
                   ? 'Nothing left to pay this month'
@@ -131,14 +148,16 @@ class BillsPage extends StatelessWidget {
               style: noteStyle,
             ),
           ),
-        for (final b in active)
-          _BillTile(bill: b, status: state.billStatusOf(b)),
-        if (active.isEmpty)
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('Add a bill'),
-            onTap: () => showNewBillForm(context),
-          ),
+        ...rows(<Widget>[
+          for (final b in active)
+            _BillTile(bill: b, status: state.billStatusOf(b)),
+          if (active.isEmpty)
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Add a bill'),
+              onTap: () => showNewBillForm(context),
+            ),
+        ]),
         if (archived.isNotEmpty)
           ExpansionTile(
             title: Text('Archived bills (${archived.length})'),
@@ -146,16 +165,16 @@ class BillsPage extends StatelessWidget {
               for (final b in archived) _BillTile(bill: b, status: null),
             ],
           ),
-        const Divider(height: 32),
+        gap,
 
         // Savings
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          padding: EdgeInsets.fromLTRB(side, 0, side, 0),
           child: Text('Savings', style: sectionStyle),
         ),
         if (savings.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            padding: EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               s.savingsLeft.isEmpty
                   ? 'All set aside this month'
@@ -164,19 +183,21 @@ class BillsPage extends StatelessWidget {
               style: noteStyle,
             ),
           ),
-        for (final b in savings)
-          _BillTile(
-            bill: b,
-            status: state.billStatusOf(b),
-            savedSoFar: state.savedSoFarOf(b),
-          ),
-        if (savings.isEmpty)
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('Add savings'),
-            subtitle: const Text('Money you set aside on a schedule'),
-            onTap: () => showNewBillForm(context, savings: true),
-          ),
+        ...rows(<Widget>[
+          for (final b in savings)
+            _BillTile(
+              bill: b,
+              status: state.billStatusOf(b),
+              savedSoFar: state.savedSoFarOf(b),
+            ),
+          if (savings.isEmpty)
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Add savings'),
+              subtitle: const Text('Money you set aside on a schedule'),
+              onTap: () => showNewBillForm(context, savings: true),
+            ),
+        ]),
         if (archivedSavings.isNotEmpty)
           ExpansionTile(
             title: Text('Archived savings (${archivedSavings.length})'),
@@ -191,6 +212,9 @@ class BillsPage extends StatelessWidget {
           ),
       ],
     );
+    return grouped
+        ? ColoredBox(color: groupedPageColor(context), child: list)
+        : list;
   }
 }
 

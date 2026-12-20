@@ -921,21 +921,22 @@ savings, budget and receipt photos.
   confirmation; not book 1, not the open one).
 - Backups and CSV exports are per book.
 
-## 44. v1.24 Try new look (test switches)
+## 44. v1.24.1 Try new look: Grouped cards (test switch)
 
-Two switches in Settings › Try new look, both off by default, so the look
-can be felt on a real phone with real data before it is kept or dropped.
-They live in prefs.json (`parallax`, `shadows`), not in backups.
+v1.24 tried parallax on the Dashboard and app-wide card shadows. Neither
+felt better, so v1.24.1 removed both and tries one thing instead, on the
+two busiest tabs.
 
-- **Parallax scrolling** (Dashboard only): the page is split into a top
-  layer (month, Today / Plan ahead, Owed to savings, Safe to spend) and a
-  rounded sheet with the other cards. `_ParallaxLayer` listens to the
-  page's ScrollController, moves the top layer down by half the scroll
-  offset (so it travels at half speed) and fades it out over 320 px. The
-  sheet paints after it, so it slides over the top layer. The sheet has a
-  minimum height of 70% of the screen so the page always scrolls a little.
-  Off when the phone asks for reduced motion (`disableAnimations`).
-- **Drop shadows** (all cards): `buildTheme(shadows:)` gives cards a white
-  fill and a green-tinted shadow, elevation 3 (Soft) or 8 (Strong). Off
-  leaves the theme untouched. MaterialApp listens to AppPrefs, so the
-  change shows at once.
+Settings › Try new look › **Grouped cards** (off by default, kept in
+prefs.json as `grouped`, not in backups):
+
+- **Entries:** each day's rows go in one `GroupCard` under its day header.
+- **Monthly:** the rows of each section (Everyday budget, Monthly income,
+  Bills, Savings) go in one `GroupCard`; the dividers between sections
+  become space. Archived lists stay outside the cards.
+- `GroupCard` (widgets/group_card.dart): rounded 20, white
+  (surfaceContainerLowest) in light mode with two very light green-tinted
+  shadows (1 px and 18 px blur), surfaceContainerHigh and no shadow in
+  dark mode, thin inset lines between rows.
+- The page behind (and the app bar on those two tabs) turns
+  surfaceContainerLow, so the cards stand out without heavy shadows.

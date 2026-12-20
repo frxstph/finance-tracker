@@ -252,29 +252,12 @@ class _SettingsPageState extends State<SettingsPage> {
           const Divider(),
           heading('Try new look'),
           SwitchListTile(
-            secondary: const Icon(Icons.layers_outlined),
-            title: const Text('Parallax scrolling'),
-            subtitle: const Text('On the Dashboard, the top part scrolls '
-                'slower and the cards slide up over it'),
-            value: prefs.parallax,
-            onChanged: (on) => prefs.setParallax(on),
-          ),
-          ListTile(
-            leading: const Icon(Icons.filter_none),
-            title: const Text('Drop shadows'),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: const <ButtonSegment<int>>[
-                  ButtonSegment<int>(value: 0, label: Text('Off')),
-                  ButtonSegment<int>(value: 1, label: Text('Soft')),
-                  ButtonSegment<int>(value: 2, label: Text('Strong')),
-                ],
-                selected: <int>{prefs.shadows},
-                onSelectionChanged: (v) => prefs.setShadows(v.first),
-              ),
-            ),
+            secondary: const Icon(Icons.view_agenda_outlined),
+            title: const Text('Grouped cards'),
+            subtitle: const Text('Entries and Monthly show their rows in '
+                'clean cards, one per day or section'),
+            value: prefs.grouped,
+            onChanged: (on) => prefs.setGrouped(on),
           ),
           const Divider(),
           heading('Books'),

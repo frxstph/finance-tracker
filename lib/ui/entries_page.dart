@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_prefs.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
@@ -10,6 +11,7 @@ import 'quick_add_page.dart';
 import 'theme.dart';
 import 'widgets/empty_state.dart';
 import 'widgets/entry_tile.dart';
+import 'widgets/group_card.dart';
 import 'widgets/month_switcher.dart';
 
 /// Which entries the list shows.
@@ -106,6 +108,7 @@ class _EntriesPageState extends State<EntriesPage> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
+    final grouped = PrefsScope.of(context).grouped;
     final source = _allMonths ? state.allEntries : state.monthEntries;
     final entries = <Entry>[
       for (final e in source)
@@ -165,22 +168,42 @@ class _EntriesPageState extends State<EntriesPage> {
       final headerStyle = theme.textTheme.labelLarge?.copyWith(
         color: theme.colorScheme.primary,
       );
+      // Grouped cards: each day's rows go in one card.
+      var day = <Widget>[];
+      void endDay() {
+        if (day.isEmpty) return;
+        children.add(GroupCard(children: day));
+        day = <Widget>[];
+      }
+
       for (final e in entries) {
         if (e.date != currentDay) {
+          if (grouped) endDay();
           currentDay = e.date;
           children.add(Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            padding: grouped
+                ? const EdgeInsets.fromLTRB(20, 16, 20, 4)
+                : const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text(_dayHeader(e.date), style: headerStyle),
           ));
         }
-        children.add(EntryTile(entry: e, onTap: () => _openDetail(e)));
+        final tile = EntryTile(entry: e, onTap: () => _openDetail(e));
+        if (grouped) {
+          day.add(tile);
+        } else {
+          children.add(tile);
+        }
       }
+      if (grouped) endDay();
     }
 
-    return ListView(
+    final list = ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: children,
     );
+    return grouped
+        ? ColoredBox(color: groupedPageColor(context), child: list)
+        : list;
   }
 
   String _dayHeader(String date) {

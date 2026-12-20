@@ -86,13 +86,11 @@ class FinanceApp extends StatelessWidget {
       controller: lock,
       child: AppScope(
         state: state,
-        child: ListenableBuilder(
-          listenable: prefs,
-          builder: (context, _) => MaterialApp(
+        child: MaterialApp(
           title: 'Finance Tracker',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light, shadows: prefs.shadows),
-          darkTheme: buildTheme(Brightness.dark, shadows: prefs.shadows),
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
           themeMode: ThemeMode.system,
           home: const HomeShell(),
           // The lock screen sits on top of every page while locked.
@@ -126,7 +124,6 @@ class FinanceApp extends StatelessWidget {
               );
             },
           ),
-        ),
         ),
       ),
       ),
