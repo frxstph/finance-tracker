@@ -80,13 +80,15 @@ class _SpendingCardState extends State<SpendingCard> {
               style: const ButtonStyle(
                 visualDensity: VisualDensity.compact,
                 tapTargetSize: MaterialTapTargetSize.padded,
+                padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                    EdgeInsets.symmetric(horizontal: 4)),
               ),
-              segments: const <ButtonSegment<_Range>>[
-                ButtonSegment<_Range>(value: _Range.days, label: Text('30 days')),
-                ButtonSegment<_Range>(value: _Range.weeks, label: Text('Weeks')),
-                ButtonSegment<_Range>(value: _Range.months, label: Text('Months')),
+              segments: <ButtonSegment<_Range>>[
+                ButtonSegment<_Range>(value: _Range.days, label: _tab('30 days')),
+                ButtonSegment<_Range>(value: _Range.weeks, label: _tab('Weeks')),
+                ButtonSegment<_Range>(value: _Range.months, label: _tab('Months')),
                 ButtonSegment<_Range>(
-                    value: _Range.quarters, label: Text('Quarters')),
+                    value: _Range.quarters, label: _tab('Quarters')),
               ],
               selected: <_Range>{_range},
               onSelectionChanged: (s) => setState(() {
@@ -671,3 +673,10 @@ class _DashedLine extends CustomPainter {
   @override
   bool shouldRepaint(_DashedLine old) => old.color != color;
 }
+
+/// A tab label kept on one line: on a narrow screen or with large text it
+/// shrinks instead of breaking into "Month / s".
+Widget _tab(String text) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false),
+    );

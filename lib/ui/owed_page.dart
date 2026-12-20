@@ -36,8 +36,8 @@ class OwedPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: SegmentedButton<bool>(
                 segments: const <ButtonSegment<bool>>[
-                  ButtonSegment<bool>(value: false, label: Text('I owe')),
-                  ButtonSegment<bool>(value: true, label: Text('Owed to me')),
+                  ButtonSegment<bool>(value: false, label: FittedBox(fit: BoxFit.scaleDown, child: Text('I owe', maxLines: 1, softWrap: false))),
+                  ButtonSegment<bool>(value: true, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Owed to me', maxLines: 1, softWrap: false))),
                 ],
                 selected: <bool>{toMe},
                 showSelectedIcon: false,

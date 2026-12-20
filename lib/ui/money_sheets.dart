@@ -177,8 +177,8 @@ class _MoveMoneySheetState extends State<_MoveMoneySheet> {
     final children = <Widget>[
       SegmentedButton<bool>(
         segments: const <ButtonSegment<bool>>[
-          ButtonSegment<bool>(value: false, label: Text('Between accounts')),
-          ButtonSegment<bool>(value: true, label: Text('From savings')),
+          ButtonSegment<bool>(value: false, label: FittedBox(fit: BoxFit.scaleDown, child: Text('Between accounts', maxLines: 1, softWrap: false))),
+          ButtonSegment<bool>(value: true, label: FittedBox(fit: BoxFit.scaleDown, child: Text('From savings', maxLines: 1, softWrap: false))),
         ],
         selected: <bool>{_savings},
         showSelectedIcon: false,
