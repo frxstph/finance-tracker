@@ -390,8 +390,12 @@ class _FundRow extends StatelessWidget {
     return ListTile(
       leading: _Letter(fund.name),
       title: Text(fund.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: f.owed > 0
-          ? Text('You owe it ${formatPeso(f.owed)} · tap to put back',
+      subtitle: f.owed > 0 || fund.keptIn.trim().isNotEmpty
+          ? Text(
+              <String>[
+                if (fund.keptIn.trim().isNotEmpty) 'In ${fund.keptIn.trim()}',
+                if (f.owed > 0) 'You owe it ${formatPeso(f.owed)}',
+              ].join(' · '),
               style: theme.textTheme.bodySmall)
           : null,
       trailing: Text(

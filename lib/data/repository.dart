@@ -54,6 +54,24 @@ class Repository {
     await _db.delete('accounts', where: 'id = ?', whereArgs: <Object?>[id]);
   }
 
+  // Settings that belong to your data (backed up with it)
+
+  Future<Map<String, String>> settings() async {
+    final rows = await _db.query('settings');
+    return <String, String>{
+      for (final r in rows) r['key']! as String: r['value']! as String,
+    };
+  }
+
+  Future<void> setSetting(String key, String? value) async {
+    if (value == null) {
+      await _db.delete('settings', where: 'key = ?', whereArgs: <Object?>[key]);
+    } else {
+      await _db.insert('settings', <String, Object?>{'key': key, 'value': value},
+          conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+  }
+
   // Owed: people and jobs
 
   Future<List<Debt>> debts() async {
@@ -194,10 +212,18 @@ class Repository {
     required List<PayAccount> accounts,
     required List<Entry> entries,
     List<Debt> debts = const <Debt>[],
+    Map<String, String>? settings,
   }) async {
     await _db.transaction((Transaction txn) async {
       await txn.delete('entries');
       await txn.delete('debts');
+      if (settings != null) {
+        await txn.delete('settings');
+        for (final e in settings.entries) {
+          await txn.insert('settings',
+              <String, Object?>{'key': e.key, 'value': e.value});
+        }
+      }
       await txn.delete('bills');
       await txn.delete('loans');
       await txn.delete('incomes');

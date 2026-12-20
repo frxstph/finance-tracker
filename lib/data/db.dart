@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-const int schemaVersion = 9;
+const int schemaVersion = 10;
 const String databaseFileName = 'finance.db';
 
 const List<String> _schemaV1 = <String>[
@@ -114,6 +114,13 @@ CREATE TABLE debts (
   'ALTER TABLE entries ADD COLUMN debt_id INTEGER',
 ];
 
+/// Version 10: app settings that belong to your data (the everyday
+/// budget), and where a savings fund's money is kept.
+const List<String> _upgradeToV10 = <String>[
+  'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  "ALTER TABLE bills ADD COLUMN kept_in TEXT NOT NULL DEFAULT ''",
+];
+
 /// Opens (and creates on first run) the app database.
 Future<Database> openAppDatabase() async {
   final dir = await getDatabasesPath();
@@ -149,6 +156,9 @@ Future<Database> openAppDatabase() async {
         await db.execute(sql);
       }
       for (final sql in _upgradeToV9) {
+        await db.execute(sql);
+      }
+      for (final sql in _upgradeToV10) {
         await db.execute(sql);
       }
     },
@@ -190,6 +200,11 @@ Future<Database> openAppDatabase() async {
       }
       if (oldVersion < 9) {
         for (final sql in _upgradeToV9) {
+          await db.execute(sql);
+        }
+      }
+      if (oldVersion < 10) {
+        for (final sql in _upgradeToV10) {
           await db.execute(sql);
         }
       }

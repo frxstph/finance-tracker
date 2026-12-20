@@ -854,3 +854,31 @@ which the Add button reads).
   (removes its entries too).
 - **Your money** leads with **Net worth** = Cash on hand + Savings + Owed
   to you − loans − what you owe people.
+
+## 41. v1.21 Everyday budget, number-first Hold off, Kept in
+
+- **Everyday budget:** one monthly amount for daily and one-time spending
+  (bills, loans and savings have their own plan). Stored in the new
+  `settings` table (schema v10, backed up as `settings` in backup version
+  9): `everyday_budget`, `budget_warn`, `budget_warned_month`,
+  `budget_warned_at`. `domain/budget.dart` (unit tested):
+  `everydaySpentIn`, `BudgetStatus` (left, over, overBy, nearly at 80%,
+  used, perDay over the days left), `budgetStatus`, `budgetHints` (last
+  month, average of the last three months that had spending).
+- **Screens:** Dashboard card under Safe to spend (current month, only
+  with a budget): what's left or "over budget", a bar (green, orange from
+  80%, red over), "₱3,200 spent · 11 days left · about ₱430 a day"; tap to
+  edit. Monthly tab starts with an Everyday budget section (Set a budget /
+  Edit). `budget_sheet.dart`: amount, hints, Warn me at 80%, No budget.
+- **80% reminder:** `DeviceSync._budgetReminder` adds one reminder (id
+  yyyymm×10+9) 20 seconds after spending first reaches 80% in a month, when
+  Reminders are on and the budget asks for it; it stays in the list for the
+  month so later pushes don't cancel it.
+- **Hold off, number first:** Safe to spend when short shows "₱6,458
+  short" with "Hold off spending…" under it. The widget shows "₱6,458"
+  + "short" in red; when you're over the everyday budget (and not short)
+  its title becomes "Everyday budget" with "₱650" + "over budget" in
+  orange (`title` key; `widget_title` in both layouts; the small widget's
+  amount auto-sizes).
+- **Kept in:** a savings fund can say where its money is (`bills.kept_in`),
+  shown as "Saved so far ₱6,000 · in GoTyme" and on Your money.

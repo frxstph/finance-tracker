@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../domain/bill_schedule.dart';
 import '../domain/summary.dart';
 import 'bill_form_page.dart';
+import 'budget_sheet.dart';
 import 'pay_pages.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
@@ -43,6 +44,39 @@ class BillsPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 96),
       children: <Widget>[
         const MonthSwitcher(),
+
+        // Everyday budget
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          child: Text('Everyday budget', style: sectionStyle),
+        ),
+        if (state.budget != null) ...<Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            child: Text(
+              state.budget!.over
+                  ? '${formatPeso(state.budget!.overBy)} over this month'
+                  : '${formatPeso(state.budget!.left)} left this month',
+              style: noteStyle,
+            ),
+          ),
+          ListTile(
+            title: const Text('Daily and one-time'),
+            subtitle:
+                Text('${formatPeso(state.everydayBudget ?? 0)} a month'),
+            trailing: FilledButton.tonal(
+              onPressed: () => showBudgetSheet(context),
+              child: const Text('Edit'),
+            ),
+          ),
+        ] else
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: const Text('Set a budget'),
+            subtitle: const Text('For daily and one-time spending'),
+            onTap: () => showBudgetSheet(context),
+          ),
+        const Divider(height: 32),
 
         // Income
         Padding(
@@ -358,7 +392,8 @@ class _BillTile extends StatelessWidget {
       subtitle: bill.savings
           ? Text(
               '${_statusLine(st, month)}\n'
-              'Saved so far ${formatPeso(savedSoFar)}',
+              'Saved so far ${formatPeso(savedSoFar)}'
+              '${bill.keptIn.trim().isEmpty ? '' : ' · in ${bill.keptIn.trim()}'}',
               style: lineStyle,
             )
           : Text(_statusLine(st, month), style: lineStyle),

@@ -12,6 +12,7 @@ import 'theme.dart';
 import 'widgets/month_switcher.dart';
 import 'money_page.dart';
 import 'money_sheets.dart';
+import 'budget_sheet.dart';
 import 'widgets/due_day_nudge.dart';
 import 'widgets/info_card.dart';
 import 'widgets/spending_card.dart';
@@ -117,6 +118,9 @@ class _DashboardPageState extends State<DashboardPage> {
               s: state.safeToSpendNow,
               missingDueDays: state.missingDueDays,
             ),
+          if (state.monthKeyValue == state.currentMonthKey &&
+              state.budget != null)
+            const _BudgetCard(),
           const _NowCards(),
           if (state.monthKeyValue == state.currentMonthKey) ...<Widget>[
             const SizedBox(height: 8),
@@ -313,9 +317,9 @@ class _SafeToSpendCard extends StatelessWidget {
     final String headline;
     final String sentence;
     if (short) {
-      headline = 'Hold off spending';
-      sentence = 'You’ll be ${formatPeso(-s.budget)} short $_where, even '
-          'if every bill is paid on time.';
+      headline = '${formatPeso(-s.budget ~/ 100 * 100)} short';
+      sentence = 'Hold off spending. You’ll run short $_where, even if '
+          'every bill is paid on time.';
     } else if (nothing) {
       headline = 'Nothing spare';
       sentence = 'Everything you have is needed until $_payday.';
@@ -700,6 +704,93 @@ class _WeekBlocksCard extends StatelessWidget {
           ),
           Text(amount, style: style?.copyWith(color: color)),
         ],
+      ),
+    );
+  }
+}
+
+/// Everyday budget: what's left of this month's daily and one-time
+/// budget, a bar, and a per-day pace; red and "over budget" past it.
+class _BudgetCard extends StatelessWidget {
+  const _BudgetCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final b = state.budget;
+    if (b == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final color = b.over
+        ? debtColor(context)
+        : b.nearly
+            ? billsColor(context)
+            : incomeColor(context);
+    final String line;
+    if (b.over) {
+      line = 'Daily and one-time spending is past this month’s budget.';
+    } else if (b.daysLeft > 0) {
+      line = '${formatPeso(b.spent)} spent · ${b.daysLeft} '
+          '${b.daysLeft == 1 ? 'day' : 'days'} left · about '
+          '${formatPeso(b.perDay)} a day';
+    } else {
+      line = '${formatPeso(b.spent)} spent';
+    }
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => showBudgetSheet(context),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(Icons.account_balance_wallet_outlined,
+                      size: 20, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Everyday budget',
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                  ),
+                  Text('${formatPeso(b.budget)} a month',
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text.rich(
+                TextSpan(
+                  text: formatPeso(b.over ? b.overBy : b.left),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                    fontFeatures: tabularFigures,
+                  ),
+                  children: <InlineSpan>[
+                    TextSpan(
+                      text: b.over ? '  over budget' : '  left',
+                      style: theme.textTheme.titleSmall?.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: b.used,
+                  minHeight: 8,
+                  color: color,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(line, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            ],
+          ),
+        ),
       ),
     );
   }

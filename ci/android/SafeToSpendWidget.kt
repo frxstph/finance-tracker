@@ -66,6 +66,11 @@ class SafeToSpendWidget : AppWidgetProvider() {
                 if (small) R.layout.safe_to_spend_widget_small
                 else R.layout.safe_to_spend_widget
             )
+            // "Safe to spend", or "Everyday budget" when that's the news.
+            views.setTextViewText(
+                R.id.widget_title,
+                prefs.getString("title", null) ?: "Safe to spend"
+            )
             val big = prefs.getString("big", null)
             // Light shades that read on the dark glass.
             val color = when (prefs.getString("tone", "green")) {

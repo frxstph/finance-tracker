@@ -165,10 +165,15 @@ class Bill {
     this.times,
     this.startDate,
     this.savings = false,
+    this.keptIn = '',
   });
 
   final int? id;
   final String name;
+
+  /// For savings: where the money physically is ("GoTyme", "a jar at
+  /// home"). Just a label; empty when not set.
+  final String keptIn;
 
   /// True for money set aside on a schedule (an emergency fund, a baby
   /// fund). Works like a bill: it is due, it leaves cash when set aside and
@@ -204,6 +209,7 @@ class Bill {
     String? startDate,
     bool clearStartDate = false,
     bool? savings,
+    String? keptIn,
   }) {
     return Bill(
       id: id ?? this.id,
@@ -214,6 +220,7 @@ class Bill {
       times: clearTimes ? null : (times ?? this.times),
       startDate: clearStartDate ? null : (startDate ?? this.startDate),
       savings: savings ?? this.savings,
+      keptIn: keptIn ?? this.keptIn,
     );
   }
 
@@ -227,6 +234,7 @@ class Bill {
       'times': times,
       'start_date': startDate,
       'savings': savings ? 1 : 0,
+      'kept_in': keptIn,
     };
   }
 
@@ -246,6 +254,7 @@ class Bill {
       times: _intOrNull(map['times'], 'times'),
       startDate: start == null ? null : _str(start, 'start_date'),
       savings: _int(map['savings'] ?? 0, 'savings') != 0,
+      keptIn: map['kept_in'] == null ? '' : _str(map['kept_in'], 'kept_in'),
     );
   }
 }

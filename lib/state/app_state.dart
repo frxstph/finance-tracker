@@ -7,6 +7,7 @@ import '../data/csv_file.dart';
 import '../data/photos.dart';
 import '../data/repository.dart';
 import '../domain/accounts.dart';
+import '../domain/budget.dart';
 import '../domain/dates.dart';
 import '../domain/debts.dart';
 import '../domain/models.dart';
@@ -55,6 +56,7 @@ class AppState extends ChangeNotifier {
   List<IncomeSource> _incomes = const <IncomeSource>[];
   List<PayAccount> _accounts = const <PayAccount>[];
   List<Debt> _debts = const <Debt>[];
+  Map<String, String> _settings = const <String, String>{};
   Map<int, int> _debtPaid = const <int, int>{};
   List<Entry> _entries = const <Entry>[];
   MonthSummary _summary = MonthSummary.empty(monthKey(DateTime.now()));
@@ -530,6 +532,7 @@ class AppState extends ChangeNotifier {
     _incomes = await _repo.incomes();
     _accounts = await _repo.accounts();
     _debts = await _repo.debts();
+    _settings = await _repo.settings();
     _entries = await _repo.entries();
     _loaded = true;
     _recompute();
@@ -806,6 +809,62 @@ class AppState extends ChangeNotifier {
   Future<void> _reloadIncomes() async {
     _incomes = await _repo.incomes();
     _recompute();
+  }
+
+  // Everyday budget (daily and one-time spending)
+
+  /// The monthly everyday budget in centavos, or null when not set.
+  int? get everydayBudget {
+    final v = int.tryParse(_settings['everyday_budget'] ?? '');
+    return v == null || v <= 0 ? null : v;
+  }
+
+  /// One reminder at 80% (needs Reminders on).
+  bool get budgetWarn => _settings['budget_warn'] != '0';
+
+  /// The month ("yyyy-MM") the 80% reminder was last sent.
+  String? get budgetWarnedMonth => _settings['budget_warned_month'];
+
+  /// The selected month's budget, or null with no budget.
+  BudgetStatus? get budget {
+    final b = everydayBudget;
+    if (b == null) return null;
+    return budgetStatus(
+      entries: _entries,
+      month: monthKeyValue,
+      budget: b,
+      today: DateTime.now(),
+    );
+  }
+
+  /// This month's budget whatever month is selected (widget, reminder).
+  BudgetStatus? get budgetNow {
+    final b = everydayBudget;
+    if (b == null) return null;
+    final now = DateTime.now();
+    return budgetStatus(
+        entries: _entries, month: monthKey(now), budget: b, today: now);
+  }
+
+  ({int lastMonth, int average}) get budgetHelp =>
+      budgetHints(_entries, DateTime.now());
+
+  /// Sets the budget (null removes it) and whether to warn at 80%.
+  Future<void> setEverydayBudget(int? amount, {bool warn = true}) async {
+    await _repo.setSetting(
+        'everyday_budget', amount == null || amount <= 0 ? null : '$amount');
+    await _repo.setSetting('budget_warn', warn ? '1' : '0');
+    _settings = await _repo.settings();
+    notifyListeners();
+  }
+
+  /// When the 80% reminder fires (ms since epoch), for [budgetWarnedMonth].
+  int? get budgetWarnAt => int.tryParse(_settings['budget_warned_at'] ?? '');
+
+  Future<void> markBudgetWarned(String month, int atMillis) async {
+    await _repo.setSetting('budget_warned_month', month);
+    await _repo.setSetting('budget_warned_at', '$atMillis');
+    _settings = await _repo.settings();
   }
 
   // Owed: people and jobs

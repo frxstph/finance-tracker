@@ -12,7 +12,7 @@ import '../domain/models.dart';
 import 'photos.dart';
 import 'repository.dart';
 
-const int backupVersion = 8;
+const int backupVersion = 9;
 
 /// Backup versions this app can restore. Version 1 has no loan plans; its
 /// loans read as "pay in full". Versions 1 and 2 have no monthly incomes.
@@ -21,7 +21,8 @@ const int backupVersion = 8;
 /// Versions 1 to 5 have no savings: their bills read as bills.
 /// Versions 1 to 6 have no account balances: every entry reads as Cash.
 /// Versions 1 to 7 have no Owed (debts).
-const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5, 6, 7, 8};
+/// Versions 1 to 8 have no settings (everyday budget) or kept-in labels.
+const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5, 6, 7, 8, 9};
 const String _dataFileName = 'data.json';
 const String _receiptsPrefix = 'receipts/';
 
@@ -36,6 +37,7 @@ class BackupContents {
     required this.entries,
     required this.receipts,
     this.debts = const <Debt>[],
+    this.settings,
   });
 
   final List<Bill> bills;
@@ -44,6 +46,9 @@ class BackupContents {
   final List<PayAccount> accounts;
   final List<Entry> entries;
   final List<Debt> debts;
+
+  /// Everyday budget and similar; null in older backups (left as is).
+  final Map<String, String>? settings;
 
   /// Receipt file name -> bytes.
   final Map<String, List<int>> receipts;
@@ -74,6 +79,7 @@ class BackupService {
     final accounts = await _repo.accounts();
     final entries = await _repo.entries();
     final debts = await _repo.debts();
+    final settings = await _repo.settings();
 
     final data = <String, Object?>{
       'version': backupVersion,
@@ -83,6 +89,7 @@ class BackupService {
       'accounts': accounts.map((a) => a.toMap()).toList(),
       'entries': entries.map((e) => e.toMap()).toList(),
       'debts': debts.map((d) => d.toMap()).toList(),
+      'settings': settings,
     };
 
     final archive = Archive();
@@ -240,7 +247,18 @@ class BackupService {
     _validate(bills, loans, incomes, entries, accounts);
     _validateDebts(debts, entries);
 
+    final rawSettings = data['settings'];
+    Map<String, String>? settings;
+    if (rawSettings is Map) {
+      settings = <String, String>{
+        for (final e in rawSettings.entries)
+          if (e.key is String && e.value is String)
+            e.key as String: e.value as String,
+      };
+    }
+
     return BackupContents(
+      settings: settings,
       debts: debts,
       bills: bills,
       loans: loans,
@@ -391,6 +409,7 @@ class BackupService {
         accounts: contents.accounts,
         entries: contents.entries,
         debts: contents.debts,
+        settings: contents.settings,
       );
     } catch (_) {
       await _deleteQuietly(staging);

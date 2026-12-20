@@ -45,7 +45,10 @@ class DeviceSync {
       await DeviceBridge.updateWidget(widget);
     }
     final reminders = prefs.reminders
-        ? buildReminders(state.upcomingDues, DateTime.now())
+        ? <Reminder>[
+            ...buildReminders(state.upcomingDues, DateTime.now()),
+            ...await _budgetReminder(),
+          ]
         : const <Reminder>[];
     final list = <Map<String, Object?>>[
       for (final r in reminders)
@@ -63,6 +66,34 @@ class DeviceSync {
     }
   }
 
+  /// One reminder a month when daily and one-time spending reaches 80% of
+  /// the everyday budget (if the budget asks for it). Kept in the list for
+  /// the rest of the month so later pushes don't cancel it before it shows.
+  Future<List<Reminder>> _budgetReminder() async {
+    if (!state.budgetWarn) return const <Reminder>[];
+    final b = state.budgetNow;
+    if (b == null) return const <Reminder>[];
+    final now = DateTime.now();
+    final month = DateFormat('yyyy-MM').format(now);
+    var at = state.budgetWarnedMonth == month ? state.budgetWarnAt : null;
+    if (at == null) {
+      if (!b.nearly && !b.over) return const <Reminder>[];
+      at = now.add(const Duration(seconds: 20)).millisecondsSinceEpoch;
+      await state.markBudgetWarned(month, at);
+    }
+    return <Reminder>[
+      Reminder(
+        id: (now.year * 100 + now.month) * 10 + 9,
+        at: DateTime.fromMillisecondsSinceEpoch(at),
+        title: 'Everyday budget nearly used',
+        body: b.over
+            ? '${formatPeso(b.overBy)} over this month’s budget.'
+            : '${formatPeso(b.left)} left of ${formatPeso(b.budget)} this '
+                'month.',
+      ),
+    ];
+  }
+
   /// What the widget shows: the Safe to spend amount ("₱650" + "a day"),
   /// the date it's from, the next payday (the widget counts the days
   /// itself) and the next bill or loan payment due. Always shows amounts.
@@ -72,10 +103,18 @@ class DeviceSync {
     final String big;
     final String suffix;
     final String tone;
+    var title = 'Safe to spend';
+    final b = state.budgetNow;
     if (s.short) {
-      big = 'Hold off';
-      suffix = 'spending';
+      // The number first: how much you'll be short.
+      big = formatPeso(-s.budget ~/ 100 * 100);
+      suffix = 'short';
       tone = 'red';
+    } else if (b != null && b.over) {
+      title = 'Everyday budget';
+      big = formatPeso(b.overBy);
+      suffix = 'over budget';
+      tone = 'orange';
     } else if (perDay == 0) {
       big = 'Nothing';
       suffix = 'spare';
@@ -87,6 +126,7 @@ class DeviceSync {
     }
     final now = DateTime.now();
     return <String, Object?>{
+      'title': title,
       'big': big,
       'suffix': suffix,
       'tone': tone,

@@ -50,6 +50,7 @@ class _BillFormPageState extends State<BillFormPage> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _amount = TextEditingController();
   final TextEditingController _times = TextEditingController();
+  final TextEditingController _keptIn = TextEditingController();
   BillFrequency _frequency = BillFrequency.monthly;
 
   /// Null only for an old monthly bill with no start date.
@@ -70,6 +71,7 @@ class _BillFormPageState extends State<BillFormPage> {
     final b = widget.existing;
     if (b != null) {
       _name.text = b.name;
+      _keptIn.text = b.keptIn;
       _amount.text = centavosToInput(b.amount);
       _frequency = b.frequency;
       final start = b.startDate;
@@ -84,6 +86,7 @@ class _BillFormPageState extends State<BillFormPage> {
   @override
   void dispose() {
     _name.dispose();
+    _keptIn.dispose();
     _amount.dispose();
     _times.dispose();
     super.dispose();
@@ -176,6 +179,7 @@ class _BillFormPageState extends State<BillFormPage> {
       clearTimes: times == null,
       startDate: start == null ? null : dateKey(start),
       clearStartDate: start == null,
+      keptIn: _isSavings ? _keptIn.text.trim() : '',
     );
 
     setState(() => _saving = true);
@@ -233,6 +237,19 @@ class _BillFormPageState extends State<BillFormPage> {
             textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() {}),
           ),
+          if (_isSavings) ...<Widget>[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _keptIn,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Kept in (optional)',
+                hintText: 'GoTyme, a jar at home',
+                helperText: 'Where the money really is, so you remember.',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           Text('How often', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
