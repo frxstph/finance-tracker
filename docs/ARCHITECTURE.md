@@ -952,3 +952,12 @@ in its own header), This month (Net position card), Owed (I owe / Owed to
 me switch), a debt's page (amount left) and Your money (Net worth card).
 Forms, Settings and the QR accounts list have no summary on top and keep
 a plain list.
+
+v1.25.2 smooths the motion after a screen recording showed it jumping on
+the Dashboard, which only scrolls a little. The ClipRect is gone (the
+header was being cut off while it sank inside its own box), the header now
+lags by 25% instead of 50% (it drifts up at 75% of the scroll speed), and
+the fade is eased (Curves.easeOut over 140 px). The child sits in a
+RepaintBoundary, so scrolling only moves and fades an already-drawn layer.
+The Dashboard's month and Today / Plan ahead rows are one header again, so
+they move together.

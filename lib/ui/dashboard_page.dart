@@ -48,8 +48,12 @@ class _DashboardPageState extends State<DashboardPage> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: <Widget>[
-        const ParallaxHeader(child: MonthSwitcher()),
-        ParallaxHeader(child: Padding(
+        ParallaxHeader(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const MonthSwitcher(),
+              Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
             children: <Widget>[
@@ -81,7 +85,10 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ],
           ),
-        )),
+        ),
+            ],
+          ),
+        ),
         if (_forecast)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
