@@ -18,7 +18,19 @@ enum EntryType {
 
   /// A correction that takes from cash (a cash count that came out lower).
   /// Not spending.
-  adjustOut('adjust_out', 'Adjustment');
+  adjustOut('adjust_out', 'Adjustment'),
+
+  /// Money moved from one account to another (`account_id` to
+  /// `to_account_id`). Neither money in nor out.
+  transfer('transfer', 'Transfer'),
+
+  /// Money taken out of a savings fund (`bill_id`) into an account. Raises
+  /// cash but is not income. `owed` marks money to put back.
+  savingsTake('savings_take', 'From savings'),
+
+  /// Money put back into a savings fund (`bill_id`) from an account. Lowers
+  /// cash but is not spending.
+  savingsBack('savings_back', 'Put back to savings');
 
   const EntryType(this.dbValue, this.label);
 
@@ -37,7 +49,19 @@ enum EntryType {
 
   /// Money coming in (shown green with a plus sign).
   bool get isMoneyIn =>
-      this == income || this == loanReceived || this == adjustIn;
+      this == income ||
+      this == loanReceived ||
+      this == adjustIn ||
+      this == savingsTake;
+
+  /// Moves money between accounts: changes no totals.
+  bool get isTransfer => this == transfer;
+
+  /// Taking from or putting back into a savings fund.
+  bool get isSavingsMove => this == savingsTake || this == savingsBack;
+
+  /// Linked to a bill (or savings fund) through `bill_id`.
+  bool get needsBill => this == bill || isSavingsMove;
 
   bool get isAdjustment => this == adjustIn || this == adjustOut;
 
@@ -46,7 +70,12 @@ enum EntryType {
 
   /// Offered in the quick add type chips.
   /// "Adjustment" shows as one chip (adjustIn) with an add/take toggle.
-  bool get userSelectable => this != loanReceived && this != adjustOut;
+  /// Transfers and savings moves have screens of their own.
+  bool get userSelectable =>
+      this != loanReceived &&
+      this != adjustOut &&
+      !isTransfer &&
+      !isSavingsMove;
 }
 
 /// How a loan is paid back.
@@ -387,12 +416,17 @@ class PayAccount {
     required this.name,
     this.details = '',
     this.photo,
+    this.usd = false,
   });
 
   final int? id;
 
   /// "GCash", "BPI savings".
   final String name;
+
+  /// Kept in US dollars (Wise). Amounts are still stored in pesos; the
+  /// dollar rate converts them for typing in and showing.
+  final bool usd;
 
   /// Free text: account name, number, notes.
   final String details;
@@ -406,12 +440,14 @@ class PayAccount {
     String? details,
     String? photo,
     bool clearPhoto = false,
+    bool? usd,
   }) {
     return PayAccount(
       id: id ?? this.id,
       name: name ?? this.name,
       details: details ?? this.details,
       photo: clearPhoto ? null : (photo ?? this.photo),
+      usd: usd ?? this.usd,
     );
   }
 
@@ -421,9 +457,11 @@ class PayAccount {
       'name': name,
       'details': details,
       'photo': photo,
+      'usd': usd ? 1 : 0,
     };
   }
 
+  /// Rows from before balances existed read as peso accounts.
   factory PayAccount.fromMap(Map<String, Object?> map) {
     final rawPhoto = map['photo'];
     return PayAccount(
@@ -431,6 +469,7 @@ class PayAccount {
       name: _str(map['name'], 'name'),
       details: map['details'] == null ? '' : _str(map['details'], 'details'),
       photo: rawPhoto == null ? null : _str(rawPhoto, 'photo'),
+      usd: _int(map['usd'] ?? 0, 'usd') != 0,
     );
   }
 }
@@ -463,10 +502,27 @@ class Entry {
     this.incomeId,
     this.photo,
     required this.createdAt,
+    this.accountId,
+    this.toAccountId,
+    this.usdAmount,
+    this.owed = false,
   });
 
   final int? id;
   final EntryType type;
+
+  /// The account the money came from or went into; null means Cash.
+  final int? accountId;
+
+  /// For a transfer: the account it went into; null means Cash.
+  final int? toAccountId;
+
+  /// The dollar amount typed, in cents, when it was typed in dollars.
+  /// [amount] is always the peso value.
+  final int? usdAmount;
+
+  /// For [EntryType.savingsTake]: to be put back.
+  final bool owed;
 
   /// Always positive, in centavos.
   final int amount;
@@ -493,6 +549,44 @@ class Entry {
 
   bool get hasPhoto => photo != null && photo!.isNotEmpty;
 
+  Entry copyWith({
+    int? id,
+    EntryType? type,
+    int? amount,
+    String? note,
+    String? date,
+    int? billId,
+    int? loanId,
+    int? incomeId,
+    String? photo,
+    bool clearPhoto = false,
+    String? createdAt,
+    int? accountId,
+    bool clearAccount = false,
+    int? toAccountId,
+    bool clearToAccount = false,
+    int? usdAmount,
+    bool clearUsd = false,
+    bool? owed,
+  }) {
+    return Entry(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      amount: amount ?? this.amount,
+      note: note ?? this.note,
+      date: date ?? this.date,
+      billId: billId ?? this.billId,
+      loanId: loanId ?? this.loanId,
+      incomeId: incomeId ?? this.incomeId,
+      photo: clearPhoto ? null : (photo ?? this.photo),
+      createdAt: createdAt ?? this.createdAt,
+      accountId: clearAccount ? null : (accountId ?? this.accountId),
+      toAccountId: clearToAccount ? null : (toAccountId ?? this.toAccountId),
+      usdAmount: clearUsd ? null : (usdAmount ?? this.usdAmount),
+      owed: owed ?? this.owed,
+    );
+  }
+
   Map<String, Object?> toMap() {
     return <String, Object?>{
       if (id != null) 'id': id,
@@ -505,6 +599,10 @@ class Entry {
       'income_id': incomeId,
       'photo': photo,
       'created_at': createdAt,
+      'account_id': accountId,
+      'to_account_id': toAccountId,
+      'usd_amount': usdAmount,
+      'owed': owed ? 1 : 0,
     };
   }
 
@@ -521,6 +619,10 @@ class Entry {
       incomeId: _intOrNull(map['income_id'], 'income_id'),
       photo: photo == null ? null : _str(photo, 'photo'),
       createdAt: _str(map['created_at'], 'created_at'),
+      accountId: _intOrNull(map['account_id'], 'account_id'),
+      toAccountId: _intOrNull(map['to_account_id'], 'to_account_id'),
+      usdAmount: _intOrNull(map['usd_amount'], 'usd_amount'),
+      owed: _int(map['owed'] ?? 0, 'owed') != 0,
     );
   }
 }

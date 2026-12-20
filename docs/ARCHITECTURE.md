@@ -789,3 +789,41 @@ at the bottom, closed by default: "Paid off · 2" and "₱25,600 paid in
 full". Opened, one line per loan (name, "Finished Nov 2026", amount
 paid, ›); tapping opens the loan's full card (photo included) with every
 payment listed, each opening its entry.
+
+## 39. v1.19 Accounts: where the money is
+
+Plain-language double entry: every entry says which account it touched,
+and the balances always add up to the app's cash.
+- **Accounts** are the saved accounts (`accounts` table, the QR ones) plus
+  the built-in **Cash** (no row; `account_id` null). Schema v8 adds
+  `entries.account_id`, `entries.to_account_id`, `entries.usd_amount`,
+  `entries.owed` and `accounts.usd`; backup version 7 (older backups read
+  as Cash, pesos). Old entries need no migration: they are Cash.
+- `domain/accounts.dart` (unit tested): `accountBalances(entries,
+  upToDate)` (Cash = `cashKey`), `fundBalances(entries, bills)` →
+  `FundBalance` (setAside, taken, putBack, takenToReturn; `balance`,
+  `owed`), dollar helpers `toPesoCentavos`, `toUsdCents`, `formatUsd`.
+- New entry types, none in the type chips: `transfer` (from
+  `account_id` to `to_account_id`; `signedAmount` 0, so no total
+  changes), `savingsTake` (out of a savings fund into an account; money in,
+  not income; `owed` = "I'll put it back"), `savingsBack` (put back; money
+  out, not spending). `MonthSummary.fromSavings` = taken − put back, part
+  of `monthChange`. Spending chart and bill status ignore all three.
+- **Dollars:** amounts are always stored in pesos. A dollar account (Wise,
+  `usd`) shows its balance as `formatUsd(toUsdCents(balance, rate))` with
+  "≈ ₱X at ₱64" under it; typing in $ converts at the rate and keeps
+  `usd_amount` for the record. One rate in Settings and on Your money
+  (`AppPrefs.usdRate`, centavos per $1, default 6400; not in backups).
+- **Screens:** Dashboard Cash on hand opens **Your money**
+  (`money_page.dart`): total, Move money, Count all, each account (tap:
+  Count, Move money from it, Edit, QR), savings funds with what they hold
+  and "You owe it ₱X", Dollar rate. `money_sheets.dart`: Move money sheet
+  (Between accounts / From savings with the "I'll put it back" switch, on by
+  default), Put back dialog (with Keep it), dollar rate dialog. Counting is
+  per account (`AppState.countAccount`): the difference is an adjustment on
+  that account only. Add entry, Pay, Set aside and Received get From/Into
+  account chips (hidden until you add an account; Cash first). A
+  "You owe Savings ₱X" card sits above Safe to spend (Later hides it until
+  the app restarts). "Saved so far" on Monthly is now what the fund holds.
+- Transfers and savings moves can't be edited, only deleted and made
+  again. An account with entries can't be deleted.

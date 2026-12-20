@@ -113,9 +113,16 @@ class MonthSummary {
   /// Ids of income sources with an income entry this month.
   final Set<int> receivedIncomeIds;
 
-  /// Money in minus money out during this month only.
+  /// Money in minus money out during this month only. Transfers between
+  /// accounts change nothing.
   int get monthChange =>
-      income + loanReceived + adjustments - spent - loanPaid;
+      income + loanReceived + adjustments + fromSavings - spent - loanPaid;
+
+  /// Taken from savings minus put back this month. Neither income nor
+  /// spending.
+  int get fromSavings =>
+      (breakdown[EntryType.savingsTake] ?? 0) -
+      (breakdown[EntryType.savingsBack] ?? 0);
 
   /// Adjustments this month: added to cash minus taken from cash. Neither
   /// income nor spending.
@@ -156,8 +163,12 @@ class MonthSummary {
       );
 }
 
-/// +amount for money in, −amount for money out.
-int signedAmount(Entry e) => e.type.isMoneyIn ? e.amount : -e.amount;
+/// +amount for money in, −amount for money out, 0 for a transfer between
+/// accounts.
+int signedAmount(Entry e) {
+  if (e.type.isTransfer) return 0;
+  return e.type.isMoneyIn ? e.amount : -e.amount;
+}
 
 /// All money in minus all money out dated before [month] ("yyyy-MM").
 int cashBefore(Iterable<Entry> entries, String month) {

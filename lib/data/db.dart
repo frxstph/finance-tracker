@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-const int schemaVersion = 7;
+const int schemaVersion = 8;
 const String databaseFileName = 'finance.db';
 
 const List<String> _schemaV1 = <String>[
@@ -87,6 +87,17 @@ const List<String> _upgradeToV7 = <String>[
   'ALTER TABLE bills ADD COLUMN savings INTEGER NOT NULL DEFAULT 0',
 ];
 
+/// Version 8: accounts hold balances. Each entry says which account
+/// (null = Cash); transfers name a second one; dollar amounts are kept for
+/// display; money taken from savings can be marked to put back.
+const List<String> _upgradeToV8 = <String>[
+  'ALTER TABLE entries ADD COLUMN account_id INTEGER',
+  'ALTER TABLE entries ADD COLUMN to_account_id INTEGER',
+  'ALTER TABLE entries ADD COLUMN usd_amount INTEGER',
+  'ALTER TABLE entries ADD COLUMN owed INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE accounts ADD COLUMN usd INTEGER NOT NULL DEFAULT 0',
+];
+
 /// Opens (and creates on first run) the app database.
 Future<Database> openAppDatabase() async {
   final dir = await getDatabasesPath();
@@ -118,6 +129,9 @@ Future<Database> openAppDatabase() async {
       for (final sql in _upgradeToV7) {
         await db.execute(sql);
       }
+      for (final sql in _upgradeToV8) {
+        await db.execute(sql);
+      }
     },
     onUpgrade: (Database db, int oldVersion, int newVersion) async {
       if (oldVersion < 2) {
@@ -147,6 +161,11 @@ Future<Database> openAppDatabase() async {
       }
       if (oldVersion < 7) {
         for (final sql in _upgradeToV7) {
+          await db.execute(sql);
+        }
+      }
+      if (oldVersion < 8) {
+        for (final sql in _upgradeToV8) {
           await db.execute(sql);
         }
       }

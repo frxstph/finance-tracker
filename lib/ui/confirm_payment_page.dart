@@ -69,6 +69,9 @@ class _ConfirmPaymentPageState extends State<ConfirmPaymentPage> {
   late DateTime _date = widget.initialDate ?? DateTime.now();
   bool _saving = false;
 
+  /// Which account paid (or received); null = Cash.
+  int? _accountId;
+
   @override
   void initState() {
     super.initState();
@@ -107,7 +110,10 @@ class _ConfirmPaymentPageState extends State<ConfirmPaymentPage> {
       return;
     }
     final state = AppScope.read(context);
-    final entry = widget.buildEntry(amount, dateKey(_date));
+    final built = widget.buildEntry(amount, dateKey(_date));
+    final entry = _accountId == null
+        ? built
+        : built.copyWith(accountId: _accountId);
     setState(() => _saving = true);
     try {
       await state.saveEntry(
@@ -128,6 +134,34 @@ class _ConfirmPaymentPageState extends State<ConfirmPaymentPage> {
     messenger.showSnackBar(SnackBar(
       content: Text('${widget.doneVerb} ${formatPeso(amount)}'),
     ));
+  }
+
+  /// "From" (or "Into" for money coming in): Cash or one of your accounts.
+  /// Hidden until you add an account.
+  List<Widget> _accountPicker(BuildContext context) {
+    final state = AppScope.of(context);
+    final accounts = state.accounts;
+    if (accounts.isEmpty) return const <Widget>[];
+    final into = widget.buildEntry(1, dateKey(_date)).type.isMoneyIn;
+    Widget chip(int? id, String name) => ChoiceChip(
+          label: Text(name),
+          selected: _accountId == id,
+          onSelected: (_) => setState(() => _accountId = id),
+        );
+    return <Widget>[
+      const SizedBox(height: 20),
+      Text(into ? 'Into' : 'From', style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: <Widget>[
+          chip(null, 'Cash'),
+          for (final a in accounts)
+            if (a.id != null) chip(a.id, a.usd ? '${a.name} (₱)' : a.name),
+        ],
+      ),
+    ];
   }
 
   @override
@@ -187,6 +221,7 @@ class _ConfirmPaymentPageState extends State<ConfirmPaymentPage> {
                   ?.copyWith(fontFeatures: tabularFigures),
             ),
           ],
+          ..._accountPicker(context),
           const SizedBox(height: 24),
           PhotoSection(
             file: photo,

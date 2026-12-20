@@ -6,8 +6,10 @@ import '../data/backup.dart';
 import '../data/csv_file.dart';
 import '../data/photos.dart';
 import '../data/repository.dart';
+import '../domain/accounts.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
+import '../domain/money.dart';
 import '../domain/receipt_match.dart';
 import '../domain/reminders.dart';
 import '../domain/bill_schedule.dart';
@@ -55,6 +57,8 @@ class AppState extends ChangeNotifier {
   MonthSummary _summary = MonthSummary.empty(monthKey(DateTime.now()));
   Map<int, int> _loanTotals = const <int, int>{};
   Map<int, int> _savedSoFar = const <int, int>{};
+  Map<int, int> _balances = const <int, int>{cashKey: 0};
+  Map<int, FundBalance> _funds = const <int, FundBalance>{};
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -76,9 +80,136 @@ class AppState extends ChangeNotifier {
   List<Bill> get archivedSavings =>
       _bills.where((b) => !b.active && b.savings).toList();
 
-  /// Everything ever set aside for [bill] (a savings bill).
-  int savedSoFarOf(Bill bill) =>
+  /// What a savings fund holds now: everything set aside, minus what was
+  /// taken out, plus what was put back.
+  int savedSoFarOf(Bill bill) => fundOf(bill).balance;
+
+  /// Everything ever set aside for [bill], before anything was taken out.
+  int setAsideTotalOf(Bill bill) =>
       bill.id == null ? 0 : (_savedSoFar[bill.id] ?? 0);
+
+  // Accounts and savings funds
+
+  PayAccount? accountById(int? id) {
+    if (id == null) return null;
+    for (final a in _accounts) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  /// "Cash" for null, else the account's name.
+  String accountName(int? id) => accountById(id)?.name ?? 'Cash';
+
+  /// Balance of an account (null = Cash) up to today, in pesos.
+  int balanceOf(int? accountId) => _balances[accountId ?? cashKey] ?? 0;
+
+  /// Every account's balance added up: the same as [cashNow].
+  int get accountsTotal =>
+      _balances.values.fold<int>(0, (sum, v) => sum + v);
+
+  FundBalance fundOf(Bill bill) =>
+      bill.id == null ? const FundBalance() : (_funds[bill.id] ?? const FundBalance());
+
+  /// Everything in every savings fund.
+  int get savingsTotal =>
+      _funds.values.fold<int>(0, (sum, f) => sum + f.balance);
+
+  /// Savings funds that are owed money taken out, most owed first.
+  List<Bill> get fundsOwed {
+    final out = <Bill>[
+      for (final b in _bills)
+        if (b.savings && fundOf(b).owed > 0) b,
+    ]..sort((a, b) => fundOf(b).owed.compareTo(fundOf(a).owed));
+    return out;
+  }
+
+  int get savingsOwedTotal =>
+      fundsOwed.fold<int>(0, (sum, b) => sum + fundOf(b).owed);
+
+  /// Moves [amount] from one account to another (null = Cash).
+  Future<void> transferMoney({
+    required int? from,
+    required int? to,
+    required int amount,
+    int? usdAmount,
+    String note = '',
+    String? date,
+  }) async {
+    if (from == to) {
+      throw const ActionNotAllowed('Pick two different accounts.');
+    }
+    if (amount <= 0) throw const ActionNotAllowed('Enter an amount above ₱0');
+    await _repo.insertEntry(Entry(
+      type: EntryType.transfer,
+      amount: amount,
+      note: note.trim(),
+      date: date ?? todayKey(),
+      accountId: from,
+      toAccountId: to,
+      usdAmount: usdAmount,
+      createdAt: DateTime.now().toIso8601String(),
+    ));
+    await _reloadEntries();
+  }
+
+  /// Takes [amount] out of [fund] into an account (null = Cash). With
+  /// [putBack], it is owed back to the fund.
+  Future<void> takeFromSavings(
+    Bill fund, {
+    required int amount,
+    required int? into,
+    required bool putBack,
+    String? date,
+  }) async {
+    if (fund.id == null) return;
+    if (amount <= 0) throw const ActionNotAllowed('Enter an amount above ₱0');
+    final has = fundOf(fund).balance;
+    if (amount > has) {
+      throw ActionNotAllowed(
+          '${fund.name} only has ${formatPeso(has)}.');
+    }
+    await _repo.insertEntry(Entry(
+      type: EntryType.savingsTake,
+      amount: amount,
+      date: date ?? todayKey(),
+      billId: fund.id,
+      accountId: into,
+      owed: putBack,
+      createdAt: DateTime.now().toIso8601String(),
+    ));
+    await _reloadEntries();
+  }
+
+  /// Puts [amount] back into [fund] from an account (null = Cash).
+  Future<void> putBackToSavings(
+    Bill fund, {
+    required int amount,
+    required int? from,
+    String? date,
+  }) async {
+    if (fund.id == null) return;
+    if (amount <= 0) throw const ActionNotAllowed('Enter an amount above ₱0');
+    await _repo.insertEntry(Entry(
+      type: EntryType.savingsBack,
+      amount: amount,
+      date: date ?? todayKey(),
+      billId: fund.id,
+      accountId: from,
+      createdAt: DateTime.now().toIso8601String(),
+    ));
+    await _reloadEntries();
+  }
+
+  /// "Keep it": what was taken from [fund] is no longer owed back.
+  Future<void> keepTaken(Bill fund) async {
+    for (final e in _entries) {
+      if (e.type == EntryType.savingsTake && e.billId == fund.id && e.owed) {
+        await _repo.updateEntry(e.copyWith(owed: false));
+      }
+    }
+    await _reloadEntries();
+  }
 
   /// Every entry except money set aside for savings: what the Spending
   /// chart counts.
@@ -250,17 +381,19 @@ class AppState extends ChangeNotifier {
     return total;
   }
 
-  /// Records the difference between [actual] cash and [cashNow] as an
-  /// adjustment dated today, so the app matches the wallet. Returns the
-  /// signed difference; 0 means it already matched and nothing was added.
-  Future<int> countCash(int actual) async {
-    final diff = actual - cashNow;
+  /// Records the difference between [actual] and the app's balance for an
+  /// account (null = Cash) as an adjustment dated today, so the app matches
+  /// the wallet or the bank app. Returns the signed difference; 0 means it
+  /// already matched and nothing was added.
+  Future<int> countAccount(int? accountId, int actual) async {
+    final diff = actual - balanceOf(accountId);
     if (diff == 0) return 0;
     await saveEntry(Entry(
       type: diff > 0 ? EntryType.adjustIn : EntryType.adjustOut,
       amount: diff.abs(),
-      note: 'Cash count',
+      note: accountId == null ? 'Cash count' : '${accountName(accountId)} count',
       date: todayKey(),
+      accountId: accountId,
       createdAt: DateTime.now().toIso8601String(),
     ));
     return diff;
@@ -342,6 +475,15 @@ class AppState extends ChangeNotifier {
   /// Display title for an entry: its note, else the bill/loan name, else the
   /// type label.
   String titleFor(Entry e) {
+    if (e.type.isTransfer) {
+      return '${accountName(e.accountId)} → ${accountName(e.toAccountId)}';
+    }
+    if (e.type.isSavingsMove) {
+      final fund = billById(e.billId)?.name ?? 'savings';
+      return e.type == EntryType.savingsTake
+          ? 'From $fund'
+          : 'Put back to $fund';
+    }
     if (e.note.trim().isNotEmpty) return e.note.trim();
     if (e.type == EntryType.bill) {
       final b = billById(e.billId);
@@ -379,6 +521,8 @@ class AppState extends ChangeNotifier {
   void _recompute() {
     _loanTotals = loanPaymentTotals(_entries);
     _savedSoFar = savedSoFar(_entries, _bills);
+    _balances = accountBalances(_entries, upToDate: todayKey());
+    _funds = fundBalances(_entries, _bills);
     _summary = computeSummary(
       month: monthKeyValue,
       entries: _entries,
@@ -425,11 +569,15 @@ class AppState extends ChangeNotifier {
       amount: entry.amount,
       note: entry.note.trim(),
       date: entry.date,
-      billId: entry.type == EntryType.bill ? entry.billId : null,
+      billId: entry.type.needsBill ? entry.billId : null,
       loanId: entry.type.needsLoan ? entry.loanId : null,
       incomeId: entry.type == EntryType.income ? entry.incomeId : null,
       photo: photo,
       createdAt: entry.createdAt,
+      accountId: entry.accountId,
+      toAccountId: entry.type.isTransfer ? entry.toAccountId : null,
+      usdAmount: entry.usdAmount,
+      owed: entry.type == EntryType.savingsTake && entry.owed,
     );
 
     try {
@@ -477,6 +625,7 @@ class AppState extends ChangeNotifier {
             billId: e.billId,
             loanId: e.loanId,
             createdAt: e.createdAt,
+            accountId: e.accountId,
           )));
         } catch (_) {
           await _photos.delete(photo);
@@ -587,6 +736,12 @@ class AppState extends ChangeNotifier {
   Future<void> deleteAccount(PayAccount account) async {
     final id = account.id;
     if (id == null) return;
+    final used = _entries.any((e) => e.accountId == id || e.toAccountId == id);
+    if (used) {
+      throw const ActionNotAllowed(
+          'This account has entries, so it can\'t be deleted. Move its '
+          'money to another account first if you no longer use it.');
+    }
     await _repo.deleteAccount(id);
     await _photos.delete(account.photo);
     _accounts = await _repo.accounts();

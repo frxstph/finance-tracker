@@ -17,8 +17,14 @@ class EntryTile extends StatelessWidget {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final isIncome = entry.type.isMoneyIn;
-    final amountText =
-        isIncome ? '+${formatPeso(entry.amount)}' : formatPeso(entry.amount);
+    final amountText = isIncome && !entry.type.isTransfer
+        ? '+${formatPeso(entry.amount)}'
+        : formatPeso(entry.amount);
+    // "Daily · GCash" when the money wasn't Cash; transfers name both
+    // accounts in the title already.
+    final where = entry.accountId == null || entry.type.isTransfer
+        ? ''
+        : ' · ${state.accountName(entry.accountId)}';
     return ListTile(
       onTap: onTap,
       leading: CircleAvatar(
@@ -31,7 +37,7 @@ class EntryTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(entry.type.label),
+      subtitle: Text('${entry.type.label}$where'),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

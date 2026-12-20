@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../domain/accounts.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
@@ -73,11 +74,14 @@ class EntryDetailPage extends StatelessWidget {
       appBar: AppBar(
         title: Text(typeLabel),
         actions: <Widget>[
-          IconButton(
-            tooltip: 'Edit',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _edit(context, entry),
-          ),
+          // Transfers and savings moves are made on Your money; to change
+          // one, delete it and make it again.
+          if (!entry.type.isTransfer && !entry.type.isSavingsMove)
+            IconButton(
+              tooltip: 'Edit',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _edit(context, entry),
+            ),
           IconButton(
             tooltip: 'Delete',
             icon: const Icon(Icons.delete_outline),
@@ -103,7 +107,7 @@ class EntryDetailPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  isIncome
+                  isIncome && !entry.type.isTransfer
                       ? '+${formatPeso(entry.amount)}'
                       : formatPeso(entry.amount),
                   style: theme.textTheme.displaySmall?.copyWith(
@@ -120,6 +124,16 @@ class EntryDetailPage extends StatelessWidget {
             leading: Icon(iconForType(entry.type)),
             title: Text(typeLabel),
             subtitle: linked == null ? null : Text(linked),
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: Text(entry.type.isTransfer
+                ? '${state.accountName(entry.accountId)} → '
+                    '${state.accountName(entry.toAccountId)}'
+                : state.accountName(entry.accountId)),
+            subtitle: entry.usdAmount == null
+                ? null
+                : Text('Typed as ${formatUsd(entry.usdAmount!)}'),
           ),
           ListTile(
             leading: const Icon(Icons.event_outlined),

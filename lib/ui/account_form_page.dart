@@ -34,6 +34,7 @@ class _AccountFormPageState extends State<AccountFormPage> {
   String? _newPhotoPath;
   String? _nameError;
   bool _saving = false;
+  bool _usd = false;
 
   bool get _isEditing => widget.existing != null;
 
@@ -44,6 +45,7 @@ class _AccountFormPageState extends State<AccountFormPage> {
     if (a != null) {
       _name.text = a.name;
       _details.text = a.details;
+      _usd = a.usd;
     }
   }
 
@@ -75,6 +77,7 @@ class _AccountFormPageState extends State<AccountFormPage> {
     final account = (widget.existing ?? PayAccount(name: name)).copyWith(
       name: name,
       details: _details.text.trim(),
+      usd: _usd,
     );
     setState(() => _saving = true);
     try {
@@ -119,7 +122,7 @@ class _AccountFormPageState extends State<AccountFormPage> {
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
               labelText: 'Name',
-              hintText: 'GCash, BPI savings, Maya',
+              hintText: 'GCash, BPI, Maya, Wise',
               errorText: _nameError,
               border: const OutlineInputBorder(),
             ),
@@ -137,10 +140,20 @@ class _AccountFormPageState extends State<AccountFormPage> {
               border: OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _usd,
+            onChanged: (v) => setState(() => _usd = v),
+            title: const Text('In US dollars'),
+            subtitle: const Text(
+                'For Wise and similar. Shown in \$ and converted to pesos at '
+                'your dollar rate.'),
+          ),
+          const SizedBox(height: 8),
           PhotoSection(
             file: _previewFile(state),
-            addLabel: 'Add QR code',
+            addLabel: 'Add QR code (optional)',
             onPicked: (path) {
               if (!mounted) return;
               setState(() {

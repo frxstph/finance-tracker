@@ -12,14 +12,15 @@ import '../domain/models.dart';
 import 'photos.dart';
 import 'repository.dart';
 
-const int backupVersion = 6;
+const int backupVersion = 7;
 
 /// Backup versions this app can restore. Version 1 has no loan plans; its
 /// loans read as "pay in full". Versions 1 and 2 have no monthly incomes.
 /// Versions 1 to 3 have no bill schedules: their bills read as monthly.
 /// Versions 1 to 4 have no payment accounts or loan due days.
 /// Versions 1 to 5 have no savings: their bills read as bills.
-const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5, 6};
+/// Versions 1 to 6 have no account balances: every entry reads as Cash.
+const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5, 6, 7};
 const String _dataFileName = 'data.json';
 const String _receiptsPrefix = 'receipts/';
 
@@ -256,7 +257,7 @@ class BackupService {
     final billIds = uniqueIds(bills.map((b) => b.id), 'bill');
     final loanIds = uniqueIds(loans.map((l) => l.id), 'loan');
     final incomeIds = uniqueIds(incomes.map((i) => i.id), 'income');
-    uniqueIds(accounts.map((a) => a.id), 'account');
+    final accountIds = uniqueIds(accounts.map((a) => a.id), 'account');
     for (final a in accounts) {
       final photo = a.photo;
       if (photo != null && !isSafePhotoName(photo)) {
@@ -309,6 +310,14 @@ class BackupService {
       }
       if (e.incomeId != null && !incomeIds.contains(e.incomeId)) {
         throw const FormatException('An entry points to a missing income.');
+      }
+      if ((e.accountId != null && !accountIds.contains(e.accountId)) ||
+          (e.toAccountId != null && !accountIds.contains(e.toAccountId))) {
+        throw const FormatException('An entry points to a missing account.');
+      }
+      if (e.type.isSavingsMove && !billIds.contains(e.billId)) {
+        throw const FormatException(
+            'A savings entry points to missing savings.');
       }
       final photo = e.photo;
       if (photo != null && !isSafePhotoName(photo)) {

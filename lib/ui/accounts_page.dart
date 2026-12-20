@@ -101,7 +101,12 @@ class _AccountCard extends StatelessWidget {
           destructive: true,
         );
         if (!ok) return;
-        await state.deleteAccount(account);
+        try {
+          await state.deleteAccount(account);
+        } on ActionNotAllowed catch (e) {
+          if (!context.mounted) return;
+          showMessage(context, e.message);
+        }
     }
   }
 

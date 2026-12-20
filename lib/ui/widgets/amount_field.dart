@@ -18,6 +18,7 @@ class AmountField extends StatefulWidget {
     this.onSubmitted,
     this.onChanged,
     this.textInputAction,
+    this.prefix = '₱ ',
   });
 
   final TextEditingController controller;
@@ -27,6 +28,9 @@ class AmountField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
   final TextInputAction? textInputAction;
+
+  /// Currency shown before the number: '₱ ' or '\$ '.
+  final String prefix;
 
   @override
   State<AmountField> createState() => _AmountFieldState();
@@ -125,7 +129,7 @@ class _AmountFieldState extends State<AmountField> {
               ?.copyWith(fontFeatures: tabularFigures),
           decoration: InputDecoration(
             labelText: widget.label,
-            prefixText: '₱ ',
+            prefixText: widget.prefix,
             errorText: widget.errorText,
             helperText: widget.errorText == null ? _helper() : null,
             helperStyle: theme.textTheme.titleSmall?.copyWith(

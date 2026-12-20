@@ -120,6 +120,15 @@ Done in v1.18: Savings in Monthly (its own section with "Set aside" and a
 "Saved so far" total; leaves Cash on hand but isn't counted as spending)
 and a Paid off section on the Loans tab.
 
+Done in v1.19: accounts (Cash, GCash, Maya, banks, Wise in dollars) with
+their own balances, transfers between them, counting per account, a dollar
+rate in Settings, and taking from savings with an "I'll put it back"
+reminder.
+
+**Next:** Owed (money owed to you, small debts you owe) with what you have,
+what you owe and net worth; then one monthly budget for everyday spending;
+then profiles (separate books, such as Personal and Business).
+
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
 it).
 

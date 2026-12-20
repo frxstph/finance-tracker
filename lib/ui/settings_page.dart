@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import '../data/app_prefs.dart';
 import '../data/backup.dart';
 import '../data/device_bridge.dart';
+import '../domain/money.dart';
 import '../state/app_state.dart';
 import '../state/lock_controller.dart';
+import 'money_sheets.dart';
 import 'pin_pages.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
@@ -235,6 +237,15 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             value: prefs.reminders,
             onChanged: _toggleReminders,
+          ),
+          const Divider(),
+          heading('Money'),
+          ListTile(
+            leading: const Icon(Icons.currency_exchange),
+            title: const Text('Dollar rate'),
+            subtitle: Text('${formatPeso(prefs.usdRate)} per \$1, for dollar '
+                'accounts like Wise'),
+            onTap: () => showUsdRateDialog(context),
           ),
           const Divider(),
           heading('Your data'),

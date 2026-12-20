@@ -10,7 +10,8 @@ import '../domain/weeks.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
 import 'widgets/month_switcher.dart';
-import 'widgets/count_cash_dialog.dart';
+import 'money_page.dart';
+import 'money_sheets.dart';
 import 'widgets/due_day_nudge.dart';
 import 'widgets/info_card.dart';
 import 'widgets/spending_card.dart';
@@ -109,6 +110,8 @@ class _DashboardPageState extends State<DashboardPage> {
             blocks: state.weeksFor(forecast),
           ),
         ] else ...<Widget>[
+          if (state.monthKeyValue == state.currentMonthKey)
+            const _OwedToSavingsCard(),
           if (state.monthKeyValue == state.currentMonthKey)
             _SafeToSpendCard(
               s: state.safeToSpendNow,
@@ -403,7 +406,9 @@ class _NowCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context).summary;
+    final state = AppScope.of(context);
+    final s = state.summary;
+    final accountCount = state.accounts.length + 1;
     final bills = s.payBillsLeft.length;
     final savings = s.savingsLeft.length;
     final leftParts = <String>[
@@ -419,8 +424,8 @@ class _NowCards extends StatelessWidget {
         icon: Icons.account_balance_wallet_outlined,
         value: formatPeso(s.cash),
         valueColor: _signColor(context, s.cash),
-        detail: 'Tap to count',
-        onTap: () => showCountCashDialog(context),
+        detail: accountCount > 1 ? 'In $accountCount accounts ›' : 'Tap to see and count',
+        onTap: () => showMoneyPage(context),
       ),
       StatCard(
         label: 'Still owed',
@@ -700,6 +705,42 @@ class _WeekBlocksCard extends StatelessWidget {
   }
 }
 
+/// "You owe Savings ₱2,000" after taking money out with "I'll put it
+/// back". Later hides it until the app is opened again.
+class _OwedToSavingsCard extends StatefulWidget {
+  const _OwedToSavingsCard();
+
+  @override
+  State<_OwedToSavingsCard> createState() => _OwedToSavingsCardState();
+}
+
+class _OwedToSavingsCardState extends State<_OwedToSavingsCard> {
+  static bool _hidden = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final funds = state.fundsOwed;
+    if (_hidden || funds.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final fund = funds.first;
+    final total = state.savingsOwedTotal;
+    return InfoCard(
+      icon: Icons.savings_outlined,
+      iconColor: theme.colorScheme.primary,
+      title: 'You owe Savings ${formatPeso(total)}',
+      body: funds.length == 1
+          ? 'Taken from ${fund.name}. Put it back when you can.'
+          : 'Taken from ${funds.length} savings. Put it back when you can.',
+      actions: <InfoCardAction>[
+        InfoCardAction('Put back', () => showPutBackDialog(context, fund)),
+        InfoCardAction('Later', () => setState(() => _hidden = true),
+            muted: true),
+      ],
+    );
+  }
+}
+
 class _BreakdownCard extends StatelessWidget {
   const _BreakdownCard();
 
@@ -729,6 +770,11 @@ class _BreakdownCard extends StatelessWidget {
       case EntryType.adjustIn:
       case EntryType.adjustOut:
         return 'Adjustments';
+      case EntryType.transfer:
+        return 'Transfers';
+      case EntryType.savingsTake:
+      case EntryType.savingsBack:
+        return 'From savings';
     }
   }
 
@@ -780,6 +826,9 @@ class _BreakdownCard extends StatelessWidget {
               if (t == EntryType.bill && s.saved != 0)
                 _flowTile(
                     context, Icons.savings_outlined, 'Savings', -s.saved),
+              if (t == EntryType.bill && s.fromSavings != 0)
+                _flowTile(context, Icons.savings_outlined, 'From savings',
+                    s.fromSavings),
             ],
             if (s.adjustments != 0)
               _flowTile(context, iconForType(EntryType.adjustIn),

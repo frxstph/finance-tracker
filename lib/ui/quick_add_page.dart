@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../data/app_prefs.dart';
+import '../domain/accounts.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
@@ -49,6 +51,12 @@ class _QuickAddPageState extends State<QuickAddPage> {
   int? _billId;
   int? _loanId;
   int? _incomeId;
+
+  /// Where the money came from or went into; null = Cash.
+  int? _accountId;
+
+  /// Typing the amount in dollars (only for a dollar account).
+  bool _usd = false;
   DateTime _date = DateTime.now();
   PhotoChange _photoChange = PhotoChange.keep;
   String? _newPhotoPath;
@@ -72,6 +80,11 @@ class _QuickAddPageState extends State<QuickAddPage> {
       _billId = e.billId;
       _loanId = e.loanId;
       _incomeId = e.incomeId;
+      _accountId = e.accountId;
+      if (e.usdAmount != null) {
+        _usd = true;
+        _amount.text = centavosToInput(e.usdAmount!);
+      }
       if (isValidDateKey(e.date)) _date = parseDateKey(e.date);
     } else {
       _type = widget.initialType ?? EntryType.daily;
@@ -208,9 +221,16 @@ class _QuickAddPageState extends State<QuickAddPage> {
     setState(() => _date = picked);
   }
 
+  bool _accountIsUsd(AppState state) =>
+      state.accountById(_accountId)?.usd ?? false;
+
   Future<void> _save() async {
     if (_saving) return;
-    final amount = parseCentavos(_amount.text);
+    final typed = parseCentavos(_amount.text);
+    final usd = _usd && _accountIsUsd(AppScope.read(context));
+    final rate = PrefsScope.read(context).usdRate;
+    final amount =
+        typed == null ? null : (usd ? toPesoCentavos(typed, rate) : typed);
     final amountError =
         amount == null || amount <= 0 ? 'Enter an amount above ₱0' : null;
     String? pickError;
@@ -238,6 +258,8 @@ class _QuickAddPageState extends State<QuickAddPage> {
       incomeId: _incomeId,
       photo: existing?.photo,
       createdAt: existing?.createdAt ?? DateTime.now().toIso8601String(),
+      accountId: _accountId,
+      usdAmount: usd ? typed : null,
     );
 
     setState(() => _saving = true);
@@ -290,9 +312,12 @@ class _QuickAddPageState extends State<QuickAddPage> {
             controller: _amount,
             autofocus: _focusAmount,
             errorText: _amountError,
+            prefix: _usd && _accountIsUsd(state) ? '\$ ' : '₱ ',
             textInputAction: TextInputAction.done,
+            onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _save(),
           ),
+          ..._usdLine(state),
           const SizedBox(height: 16),
           TypeSelector(
             value: _type,
@@ -316,6 +341,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
             }),
           ),
           ..._linkedPicker(state),
+          ..._accountPicker(state),
           const SizedBox(height: 16),
           PhotoSection(
             file: _previewFile(state),
@@ -354,6 +380,72 @@ class _QuickAddPageState extends State<QuickAddPage> {
         ],
       ),
     );
+  }
+
+  /// "₱ | \$" switch and "= ₱32,000.00 at ₱64.00 per \$1" for a dollar
+  /// account.
+  List<Widget> _usdLine(AppState state) {
+    if (!_accountIsUsd(state)) return const <Widget>[];
+    final rate = PrefsScope.of(context).usdRate;
+    final typed = parseCentavos(_amount.text);
+    return <Widget>[
+      const SizedBox(height: 8),
+      Row(
+        children: <Widget>[
+          SegmentedButton<bool>(
+            segments: const <ButtonSegment<bool>>[
+              ButtonSegment<bool>(value: false, label: Text('₱')),
+              ButtonSegment<bool>(value: true, label: Text('\$')),
+            ],
+            selected: <bool>{_usd},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() => _usd = v.first),
+          ),
+          const SizedBox(width: 12),
+          if (_usd && typed != null)
+            Expanded(
+              child: Text(
+                '= ${formatPeso(toPesoCentavos(typed, rate))} at '
+                '${formatPeso(rate)} per \$1',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  /// Which account: "Into" for money coming in, "From" for money going out.
+  /// Cash is picked unless you change it. Hidden until you add an account.
+  List<Widget> _accountPicker(AppState state) {
+    final accounts = state.accounts;
+    if (accounts.isEmpty) return const <Widget>[];
+    final into = _type.isMoneyIn;
+    Widget chip(int? id, String name) => ChoiceChip(
+          label: Text(name),
+          selected: _accountId == id,
+          onSelected: (_) => setState(() {
+            _accountId = id;
+            final usd = state.accountById(id)?.usd ?? false;
+            if (!usd) _usd = false;
+            if (usd && widget.existing == null) _usd = true;
+          }),
+        );
+    return <Widget>[
+      const SizedBox(height: 16),
+      Text(into ? 'Into' : 'From',
+          style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: <Widget>[
+          chip(null, 'Cash'),
+          for (final a in accounts)
+            if (a.id != null) chip(a.id, a.name),
+        ],
+      ),
+    ];
   }
 
   List<Widget> _linkedPicker(AppState state) {
@@ -457,6 +549,9 @@ class _QuickAddPageState extends State<QuickAddPage> {
         ];
       case EntryType.oneTime:
       case EntryType.daily:
+      case EntryType.transfer:
+      case EntryType.savingsTake:
+      case EntryType.savingsBack:
         return const <Widget>[];
     }
   }
