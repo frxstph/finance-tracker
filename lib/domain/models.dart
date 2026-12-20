@@ -30,7 +30,19 @@ enum EntryType {
 
   /// Money put back into a savings fund (`bill_id`) from an account. Lowers
   /// cash but is not spending.
-  savingsBack('savings_back', 'Put back to savings');
+  savingsBack('savings_back', 'Put back to savings'),
+
+  /// Money lent to someone (`debt_id`). Leaves an account; not spending.
+  lent('lent', 'Lent'),
+
+  /// Lent money coming back (`debt_id`). Not income.
+  collected('collected', 'Collected'),
+
+  /// Money borrowed from someone (`debt_id`). Comes in; not income.
+  borrowed('borrowed', 'Borrowed'),
+
+  /// Paying someone back (`debt_id`). Goes out; not spending.
+  repaid('repaid', 'Paid back');
 
   const EntryType(this.dbValue, this.label);
 
@@ -52,13 +64,20 @@ enum EntryType {
       this == income ||
       this == loanReceived ||
       this == adjustIn ||
-      this == savingsTake;
+      this == savingsTake ||
+      this == collected ||
+      this == borrowed;
 
   /// Moves money between accounts: changes no totals.
   bool get isTransfer => this == transfer;
 
   /// Taking from or putting back into a savings fund.
   bool get isSavingsMove => this == savingsTake || this == savingsBack;
+
+  /// Lending, borrowing and paying those back: linked to a debt through
+  /// `debt_id`. Neither income nor spending.
+  bool get isDebtMove =>
+      this == lent || this == collected || this == borrowed || this == repaid;
 
   /// Linked to a bill (or savings fund) through `bill_id`.
   bool get needsBill => this == bill || isSavingsMove;
@@ -75,7 +94,8 @@ enum EntryType {
       this != loanReceived &&
       this != adjustOut &&
       !isTransfer &&
-      !isSavingsMove;
+      !isSavingsMove &&
+      !isDebtMove;
 }
 
 /// How a loan is paid back.
@@ -474,6 +494,117 @@ class PayAccount {
   }
 }
 
+/// What kind of debt: two you are owed, two you owe.
+enum DebtKind {
+  /// You lent money. Getting it back isn't income.
+  lent('lent', 'Lent money'),
+
+  /// A job or sale you're waiting to be paid for. Counts as income when
+  /// collected.
+  job('job', 'Waiting for payment'),
+
+  /// You borrowed money from someone. Paying it back isn't spending.
+  borrowed('borrowed', 'Borrowed'),
+
+  /// Something you bought or used and will pay later. Paying it is
+  /// spending.
+  later('later', 'Pay later');
+
+  const DebtKind(this.dbValue, this.label);
+
+  final String dbValue;
+  final String label;
+
+  static DebtKind fromDb(String value) {
+    for (final k in DebtKind.values) {
+      if (k.dbValue == value) return k;
+    }
+    throw FormatException('Unknown debt kind: $value');
+  }
+
+  /// Someone owes you (Owed to me) rather than you owing them.
+  bool get toMe => this == lent || this == job;
+
+  /// Money moved when it started (you handed it over or received it).
+  bool get movedMoney => this == lent || this == borrowed;
+}
+
+/// A person or job in Owed: money owed to you, or a small debt you owe.
+/// (Loans stay in their own table.)
+class Debt {
+  const Debt({
+    this.id,
+    required this.name,
+    required this.kind,
+    required this.amount,
+    required this.created,
+    this.dueDate,
+    this.note = '',
+  });
+
+  final int? id;
+
+  /// "Mark", "Logo design job".
+  final String name;
+  final DebtKind kind;
+
+  /// The whole amount, in centavos.
+  final int amount;
+
+  /// yyyy-MM-dd it started.
+  final String created;
+
+  /// yyyy-MM-dd to pay back by, or null.
+  final String? dueDate;
+  final String note;
+
+  Debt copyWith({
+    int? id,
+    String? name,
+    DebtKind? kind,
+    int? amount,
+    String? created,
+    String? dueDate,
+    bool clearDueDate = false,
+    String? note,
+  }) {
+    return Debt(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      amount: amount ?? this.amount,
+      created: created ?? this.created,
+      dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+      note: note ?? this.note,
+    );
+  }
+
+  Map<String, Object?> toMap() {
+    return <String, Object?>{
+      if (id != null) 'id': id,
+      'name': name,
+      'kind': kind.dbValue,
+      'amount': amount,
+      'created': created,
+      'due_date': dueDate,
+      'note': note,
+    };
+  }
+
+  factory Debt.fromMap(Map<String, Object?> map) {
+    final due = map['due_date'];
+    return Debt(
+      id: _intOrNull(map['id'], 'id'),
+      name: _str(map['name'], 'name'),
+      kind: DebtKind.fromDb(_str(map['kind'], 'kind')),
+      amount: _int(map['amount'], 'amount'),
+      created: _str(map['created'], 'created'),
+      dueDate: due == null ? null : _str(due, 'due_date'),
+      note: map['note'] == null ? '' : _str(map['note'], 'note'),
+    );
+  }
+}
+
 /// "1st", "2nd", "3rd", "19th", "21st".
 String ordinalDay(int day) {
   final mod100 = day % 100;
@@ -506,10 +637,14 @@ class Entry {
     this.toAccountId,
     this.usdAmount,
     this.owed = false,
+    this.debtId,
   });
 
   final int? id;
   final EntryType type;
+
+  /// The debt (Owed) this entry belongs to, or null.
+  final int? debtId;
 
   /// The account the money came from or went into; null means Cash.
   final int? accountId;
@@ -568,6 +703,7 @@ class Entry {
     int? usdAmount,
     bool clearUsd = false,
     bool? owed,
+    int? debtId,
   }) {
     return Entry(
       id: id ?? this.id,
@@ -584,6 +720,7 @@ class Entry {
       toAccountId: clearToAccount ? null : (toAccountId ?? this.toAccountId),
       usdAmount: clearUsd ? null : (usdAmount ?? this.usdAmount),
       owed: owed ?? this.owed,
+      debtId: debtId ?? this.debtId,
     );
   }
 
@@ -603,6 +740,7 @@ class Entry {
       'to_account_id': toAccountId,
       'usd_amount': usdAmount,
       'owed': owed ? 1 : 0,
+      'debt_id': debtId,
     };
   }
 
@@ -623,6 +761,7 @@ class Entry {
       toAccountId: _intOrNull(map['to_account_id'], 'to_account_id'),
       usdAmount: _intOrNull(map['usd_amount'], 'usd_amount'),
       owed: _int(map['owed'] ?? 0, 'owed') != 0,
+      debtId: _intOrNull(map['debt_id'], 'debt_id'),
     );
   }
 }

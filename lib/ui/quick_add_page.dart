@@ -260,6 +260,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
       createdAt: existing?.createdAt ?? DateTime.now().toIso8601String(),
       accountId: _accountId,
       usdAmount: usd ? typed : null,
+      debtId: existing?.debtId,
     );
 
     setState(() => _saving = true);
@@ -511,7 +512,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
           if (loanChoices.isEmpty)
             Text(paying && state.loans.isNotEmpty
                 ? 'All loans are paid off.'
-                : 'No loans yet. Add one on the Loans tab.')
+                : 'No loans yet. Add one on the Owed tab.')
           else
             PickerField(
               label: 'Loan',
@@ -552,6 +553,10 @@ class _QuickAddPageState extends State<QuickAddPage> {
       case EntryType.transfer:
       case EntryType.savingsTake:
       case EntryType.savingsBack:
+      case EntryType.lent:
+      case EntryType.collected:
+      case EntryType.borrowed:
+      case EntryType.repaid:
         return const <Widget>[];
     }
   }

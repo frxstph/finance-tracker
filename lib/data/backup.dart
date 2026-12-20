@@ -12,7 +12,7 @@ import '../domain/models.dart';
 import 'photos.dart';
 import 'repository.dart';
 
-const int backupVersion = 7;
+const int backupVersion = 8;
 
 /// Backup versions this app can restore. Version 1 has no loan plans; its
 /// loans read as "pay in full". Versions 1 and 2 have no monthly incomes.
@@ -20,7 +20,8 @@ const int backupVersion = 7;
 /// Versions 1 to 4 have no payment accounts or loan due days.
 /// Versions 1 to 5 have no savings: their bills read as bills.
 /// Versions 1 to 6 have no account balances: every entry reads as Cash.
-const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5, 6, 7};
+/// Versions 1 to 7 have no Owed (debts).
+const Set<int> _readableVersions = <int>{1, 2, 3, 4, 5, 6, 7, 8};
 const String _dataFileName = 'data.json';
 const String _receiptsPrefix = 'receipts/';
 
@@ -34,6 +35,7 @@ class BackupContents {
     required this.accounts,
     required this.entries,
     required this.receipts,
+    this.debts = const <Debt>[],
   });
 
   final List<Bill> bills;
@@ -41,6 +43,7 @@ class BackupContents {
   final List<IncomeSource> incomes;
   final List<PayAccount> accounts;
   final List<Entry> entries;
+  final List<Debt> debts;
 
   /// Receipt file name -> bytes.
   final Map<String, List<int>> receipts;
@@ -70,6 +73,7 @@ class BackupService {
     final incomes = await _repo.incomes();
     final accounts = await _repo.accounts();
     final entries = await _repo.entries();
+    final debts = await _repo.debts();
 
     final data = <String, Object?>{
       'version': backupVersion,
@@ -78,6 +82,7 @@ class BackupService {
       'incomes': incomes.map((i) => i.toMap()).toList(),
       'accounts': accounts.map((a) => a.toMap()).toList(),
       'entries': entries.map((e) => e.toMap()).toList(),
+      'debts': debts.map((d) => d.toMap()).toList(),
     };
 
     final archive = Archive();
@@ -228,10 +233,15 @@ class BackupService {
         ? _parseRows<PayAccount>(data, 'accounts', PayAccount.fromMap)
         : <PayAccount>[];
     final entries = _parseRows<Entry>(data, 'entries', Entry.fromMap);
+    final debts = data.containsKey('debts')
+        ? _parseRows<Debt>(data, 'debts', Debt.fromMap)
+        : <Debt>[];
 
     _validate(bills, loans, incomes, entries, accounts);
+    _validateDebts(debts, entries);
 
     return BackupContents(
+      debts: debts,
       bills: bills,
       loans: loans,
       incomes: incomes,
@@ -239,6 +249,29 @@ class BackupService {
       entries: entries,
       receipts: receipts,
     );
+  }
+
+  void _validateDebts(List<Debt> debts, List<Entry> entries) {
+    final ids = <int>{};
+    for (final d in debts) {
+      final id = d.id;
+      if (id == null || !ids.add(id)) {
+        throw const FormatException('A debt has a missing or repeated id.');
+      }
+      if (d.amount < 0 ||
+          !isValidDateKey(d.created) ||
+          (d.dueDate != null && !isValidDateKey(d.dueDate!))) {
+        throw const FormatException('A debt has bad data.');
+      }
+    }
+    for (final e in entries) {
+      if (e.debtId != null && !ids.contains(e.debtId)) {
+        throw const FormatException('An entry points to a missing debt.');
+      }
+      if (e.type.isDebtMove && e.debtId == null) {
+        throw const FormatException('A lent or borrowed entry has no debt.');
+      }
+    }
   }
 
   void _validate(List<Bill> bills, List<Loan> loans,
@@ -357,6 +390,7 @@ class BackupService {
         incomes: contents.incomes,
         accounts: contents.accounts,
         entries: contents.entries,
+        debts: contents.debts,
       );
     } catch (_) {
       await _deleteQuietly(staging);

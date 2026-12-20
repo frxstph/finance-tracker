@@ -54,6 +54,39 @@ class Repository {
     await _db.delete('accounts', where: 'id = ?', whereArgs: <Object?>[id]);
   }
 
+  // Owed: people and jobs
+
+  Future<List<Debt>> debts() async {
+    final rows = await _db.query('debts', orderBy: 'created DESC, id DESC');
+    return rows.map(Debt.fromMap).toList();
+  }
+
+  /// Adds [debt] and, when given, the entry that moved its money (money
+  /// lent or borrowed), in one transaction. Returns the debt's id.
+  Future<int> insertDebtWithEntry(Debt debt, {Entry? opening}) async {
+    return _db.transaction((Transaction txn) async {
+      final id = await txn.insert('debts', debt.toMap());
+      if (opening != null) {
+        await txn.insert('entries', opening.copyWith(debtId: id).toMap());
+      }
+      return id;
+    });
+  }
+
+  Future<void> updateDebt(Debt debt) async {
+    await _db.update('debts', debt.toMap(),
+        where: 'id = ?', whereArgs: <Object?>[debt.id]);
+  }
+
+  /// Deletes the debt and every entry linked to it.
+  Future<void> deleteDebtAndEntries(int id) async {
+    await _db.transaction((Transaction txn) async {
+      await txn.delete('entries',
+          where: 'debt_id = ?', whereArgs: <Object?>[id]);
+      await txn.delete('debts', where: 'id = ?', whereArgs: <Object?>[id]);
+    });
+  }
+
   // Monthly income sources
 
   /// Ordered by the day they arrive.
@@ -160,9 +193,11 @@ class Repository {
     required List<IncomeSource> incomes,
     required List<PayAccount> accounts,
     required List<Entry> entries,
+    List<Debt> debts = const <Debt>[],
   }) async {
     await _db.transaction((Transaction txn) async {
       await txn.delete('entries');
+      await txn.delete('debts');
       await txn.delete('bills');
       await txn.delete('loans');
       await txn.delete('incomes');
@@ -178,6 +213,9 @@ class Repository {
       }
       for (final l in loans) {
         await txn.insert('loans', l.toMap());
+      }
+      for (final d in debts) {
+        await txn.insert('debts', d.toMap());
       }
       for (final e in entries) {
         await txn.insert('entries', e.toMap());

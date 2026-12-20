@@ -8,6 +8,7 @@ import '../data/photos.dart';
 import '../data/repository.dart';
 import '../domain/accounts.dart';
 import '../domain/dates.dart';
+import '../domain/debts.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/receipt_match.dart';
@@ -53,6 +54,8 @@ class AppState extends ChangeNotifier {
   List<Loan> _loans = const <Loan>[];
   List<IncomeSource> _incomes = const <IncomeSource>[];
   List<PayAccount> _accounts = const <PayAccount>[];
+  List<Debt> _debts = const <Debt>[];
+  Map<int, int> _debtPaid = const <int, int>{};
   List<Entry> _entries = const <Entry>[];
   MonthSummary _summary = MonthSummary.empty(monthKey(DateTime.now()));
   Map<int, int> _loanTotals = const <int, int>{};
@@ -478,6 +481,19 @@ class AppState extends ChangeNotifier {
     if (e.type.isTransfer) {
       return '${accountName(e.accountId)} → ${accountName(e.toAccountId)}';
     }
+    if (e.type.isDebtMove) {
+      final who = debtById(e.debtId)?.name ?? 'someone';
+      switch (e.type) {
+        case EntryType.lent:
+          return 'Lent to $who';
+        case EntryType.collected:
+          return 'Collected from $who';
+        case EntryType.borrowed:
+          return 'Borrowed from $who';
+        default:
+          return 'Paid back $who';
+      }
+    }
     if (e.type.isSavingsMove) {
       final fund = billById(e.billId)?.name ?? 'savings';
       return e.type == EntryType.savingsTake
@@ -513,6 +529,7 @@ class AppState extends ChangeNotifier {
     _loans = await _repo.loans();
     _incomes = await _repo.incomes();
     _accounts = await _repo.accounts();
+    _debts = await _repo.debts();
     _entries = await _repo.entries();
     _loaded = true;
     _recompute();
@@ -523,12 +540,14 @@ class AppState extends ChangeNotifier {
     _savedSoFar = savedSoFar(_entries, _bills);
     _balances = accountBalances(_entries, upToDate: todayKey());
     _funds = fundBalances(_entries, _bills);
+    _debtPaid = debtPaidTotals(_entries);
     _summary = computeSummary(
       month: monthKeyValue,
       entries: _entries,
       bills: _bills,
       loans: _loans,
       incomes: _incomes,
+      debts: _debts,
     );
     notifyListeners();
   }
@@ -578,6 +597,7 @@ class AppState extends ChangeNotifier {
       toAccountId: entry.type.isTransfer ? entry.toAccountId : null,
       usdAmount: entry.usdAmount,
       owed: entry.type == EntryType.savingsTake && entry.owed,
+      debtId: entry.debtId,
     );
 
     try {
@@ -788,6 +808,122 @@ class AppState extends ChangeNotifier {
     _recompute();
   }
 
+  // Owed: people and jobs
+
+  List<Debt> get debts => _debts;
+
+  Debt? debtById(int? id) {
+    if (id == null) return null;
+    for (final d in _debts) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
+  int debtPaidOf(Debt d) => d.id == null ? 0 : (_debtPaid[d.id] ?? 0);
+  int debtLeftOf(Debt d) => debtRemaining(d, _debtPaid);
+
+  /// Still open, oldest first (the one waiting longest on top).
+  List<Debt> openDebts({required bool toMe}) => <Debt>[
+        for (final d in _debts.reversed)
+          if (d.kind.toMe == toMe && debtLeftOf(d) > 0) d,
+      ];
+
+  /// Settled, newest first.
+  List<Debt> settledDebts({required bool toMe}) => <Debt>[
+        for (final d in _debts)
+          if (d.kind.toMe == toMe && debtLeftOf(d) <= 0) d,
+      ];
+
+  int get owedToMe => owedToMeTotal(_debts, _debtPaid);
+
+  /// What you owe people (not loans).
+  int get iOwePeople => iOweTotal(_debts, _debtPaid);
+
+  /// Every loan's balance.
+  int get loansOwed {
+    var total = 0;
+    for (final l in _loans) {
+      total += loanBalance(l, _loanTotals);
+    }
+    return total;
+  }
+
+  /// Cash on hand + savings + owed to you − loans − what you owe people.
+  int get netWorth =>
+      accountsTotal + savingsTotal + owedToMe - loansOwed - iOwePeople;
+
+  /// Adds [debt]. Lent or borrowed money also moves [accountId] (null =
+  /// Cash) on the day it started.
+  Future<void> addDebt(Debt debt, {int? accountId}) async {
+    if (debt.amount <= 0) {
+      throw const ActionNotAllowed('Enter an amount above ₱0');
+    }
+    if (debt.name.trim().isEmpty) {
+      throw const ActionNotAllowed('Enter who it is');
+    }
+    final type = openingTypeFor(debt);
+    await _repo.insertDebtWithEntry(
+      debt.copyWith(name: debt.name.trim()),
+      opening: type == null
+          ? null
+          : Entry(
+              type: type,
+              amount: debt.amount,
+              date: debt.created,
+              accountId: accountId,
+              createdAt: DateTime.now().toIso8601String(),
+            ),
+    );
+    _debts = await _repo.debts();
+    await _reloadEntries();
+  }
+
+  Future<void> updateDebt(Debt debt) async {
+    await _repo.updateDebt(debt);
+    _debts = await _repo.debts();
+    _recompute();
+  }
+
+  /// Records [amount] collected from (or paid back to) [debt], into or out
+  /// of [accountId] (null = Cash).
+  Future<void> payDebt(Debt debt, {
+    required int amount,
+    int? accountId,
+    String? date,
+  }) async {
+    if (debt.id == null) return;
+    if (amount <= 0) throw const ActionNotAllowed('Enter an amount above ₱0');
+    final type = paymentTypeFor(debt);
+    await _repo.insertEntry(Entry(
+      type: type,
+      amount: amount,
+      date: date ?? todayKey(),
+      accountId: accountId,
+      debtId: debt.id,
+      note: type == EntryType.income || type == EntryType.oneTime
+          ? debt.name
+          : '',
+      createdAt: DateTime.now().toIso8601String(),
+    ));
+    await _reloadEntries();
+  }
+
+  /// Deletes [debt] and everything recorded on it.
+  Future<void> deleteDebt(Debt debt) async {
+    final id = debt.id;
+    if (id == null) return;
+    await _repo.deleteDebtAndEntries(id);
+    _debts = await _repo.debts();
+    await _reloadEntries();
+  }
+
+  /// Entries on [debt], newest first.
+  List<Entry> entriesOfDebt(Debt debt) => <Entry>[
+        for (final e in _entries)
+          if (e.debtId != null && e.debtId == debt.id) e,
+      ];
+
   // Loans
 
   /// Inserts or updates [loan]. For a new loan with [addToCash], a "loan
@@ -889,9 +1025,11 @@ class AppState extends ChangeNotifier {
         case EntryType.loanReceived:
           return loanById(e.loanId)?.name ?? '';
         case EntryType.income:
-          return incomeById(e.incomeId)?.name ?? '';
+          return incomeById(e.incomeId)?.name ??
+              debtById(e.debtId)?.name ??
+              '';
         default:
-          return '';
+          return debtById(e.debtId)?.name ?? '';
       }
     });
     await shareCsv(csv, DateTime.now());

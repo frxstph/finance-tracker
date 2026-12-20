@@ -60,6 +60,44 @@ class LoansPage extends StatelessWidget {
   }
 }
 
+/// The open loans' cards, for the Owed tab.
+class LoanCards extends StatelessWidget {
+  const LoanCards({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final split = splitPaidOff(state.loans, state.allEntries);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final l in split.open)
+          _LoanCard(
+            loan: l,
+            paid: state.loanPaid(l),
+            balance: state.loanBalanceOf(l),
+            due: state.loanDueOf(l),
+            photo: state.loanPhotoFile(l),
+            month: state.monthKeyValue,
+          ),
+      ],
+    );
+  }
+}
+
+/// The Paid off card, for the Owed tab; nothing when no loan is paid off.
+class PaidOffLoans extends StatelessWidget {
+  const PaidOffLoans({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final split = splitPaidOff(state.loans, state.allEntries);
+    if (split.paidOff.isEmpty) return const SizedBox.shrink();
+    return _PaidOffSection(split: split);
+  }
+}
+
 /// Loans with nothing left to pay, closed by default so they stay out of
 /// the way: a count and the total paid off. Opened, one line per loan.
 class _PaidOffSection extends StatelessWidget {

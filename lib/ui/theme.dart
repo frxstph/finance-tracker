@@ -9,7 +9,7 @@ import '../domain/money.dart';
 const Color seedColor = Color(0xFF2E7D5B);
 
 /// App version shown in settings. Keep in sync with pubspec.yaml.
-const String appVersion = '1.19.0';
+const String appVersion = '1.20.0';
 
 ThemeData buildTheme(Brightness brightness) {
   final scheme =
@@ -84,5 +84,10 @@ IconData iconForType(EntryType type) {
     case EntryType.savingsTake:
     case EntryType.savingsBack:
       return Icons.savings_outlined;
+    case EntryType.lent:
+    case EntryType.collected:
+    case EntryType.borrowed:
+    case EntryType.repaid:
+      return Icons.handshake_outlined;
   }
 }

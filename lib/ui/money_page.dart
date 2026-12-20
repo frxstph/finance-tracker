@@ -18,8 +18,8 @@ Future<void> showMoneyPage(BuildContext context) {
   );
 }
 
-/// Where the money is: Cash and every account with its balance, the total
-/// (Cash on hand), and the savings funds with what they hold and what is
+/// Where the money is: net worth (cash, savings, owed to you, what you
+/// owe), Cash and every account with its balance, and the savings funds with what they hold and what is
 /// owed back to them.
 class MoneyPage extends StatelessWidget {
   const MoneyPage({super.key});
@@ -63,50 +63,70 @@ class MoneyPage extends StatelessWidget {
           Card(
             margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('Cash on hand',
+                  Text('Net worth',
                       style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
                   const SizedBox(height: 2),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      formatPeso(total),
+                      formatPeso(state.netWorth),
                       maxLines: 1,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: balanceColor(context, total),
+                        color: balanceColor(context, state.netWorth),
                         fontFeatures: tabularFigures,
                       ),
                     ),
                   ),
-                  Text(
-                    count == 1
-                        ? 'Spending money in Cash'
-                        : 'Spending money in $count accounts',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  const SizedBox(height: 6),
+                  _WorthLine(
+                    label: count == 1
+                        ? 'Cash on hand'
+                        : 'Cash on hand · $count accounts',
+                    value: formatPeso(total),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: <Widget>[
-                      FilledButton.tonalIcon(
-                        onPressed: () => showMoveMoneySheet(context),
-                        icon: const Icon(Icons.swap_horiz),
-                        label: const Text('Move money'),
-                      ),
-                      TextButton(
-                        onPressed: () => _countAll(context),
-                        child: Text(count == 1 ? 'Count' : 'Count all'),
-                      ),
-                    ],
-                  ),
+                  if (state.savingsTotal > 0)
+                    _WorthLine(
+                        label: 'Savings',
+                        value: formatPeso(state.savingsTotal)),
+                  if (state.owedToMe > 0)
+                    _WorthLine(
+                      label: 'Owed to you',
+                      value: '+${formatPeso(state.owedToMe)}',
+                      color: incomeColor(context),
+                    ),
+                  if (state.loansOwed + state.iOwePeople > 0)
+                    _WorthLine(
+                      label: 'You owe',
+                      value:
+                          '−${formatPeso(state.loansOwed + state.iOwePeople)}',
+                      color: debtColor(context),
+                    ),
                 ],
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: <Widget>[
+                FilledButton.tonalIcon(
+                  onPressed: () => showMoveMoneySheet(context),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('Move money'),
+                ),
+                TextButton(
+                  onPressed: () => _countAll(context),
+                  child: Text(count == 1 ? 'Count' : 'Count all'),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -158,6 +178,42 @@ class MoneyPage extends StatelessWidget {
             ),
             onTap: () => showUsdRateDialog(context),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One line under Net worth: "Savings ₱6,500".
+class _WorthLine extends StatelessWidget {
+  const _WorthLine({required this.label, required this.value, this.color});
+
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        border: Border(
+            top: BorderSide(color: theme.colorScheme.outlineVariant)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(label,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ),
+          Text(value,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+                fontFeatures: tabularFigures,
+              )),
         ],
       ),
     );

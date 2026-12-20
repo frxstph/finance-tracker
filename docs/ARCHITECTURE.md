@@ -827,3 +827,30 @@ and the balances always add up to the app's cash.
   the app restarts). "Saved so far" on Monthly is now what the fund holds.
 - Transfers and savings moves can't be edited, only deleted and made
   again. An account with entries can't be deleted.
+
+## 40. v1.20 Owed: I owe and Owed to me
+
+The Loans tab is now **Owed**, with a segmented switch (`owedShowsToMe`,
+which the Add button reads).
+- **Debts** (schema v9: table `debts` — name, kind, amount, created,
+  due_date, note — and `entries.debt_id`; backup version 8, older backups
+  have none) hold people and jobs. Loans keep their own table and cards.
+  `DebtKind`: `lent` and `job` (owed to you), `borrowed` and `later` (you
+  owe).
+- Entry types `lent`, `collected`, `borrowed`, `repaid` (`isDebtMove`): money
+  moves but it is never income or spending; `MonthSummary.fromPeople` is
+  part of `monthChange`. Lending or borrowing writes the opening entry with
+  the debt in one transaction (`insertDebtWithEntry`). Paying a debt:
+  `collected` for lent money, an **income** entry for a job, `repaid` for
+  borrowed money, a **one-time** spend for pay later (`paymentTypeFor`).
+- `domain/debts.dart` (unit tested): `debtPaidTotals`, `debtRemaining`,
+  `iOweTotal`, `owedToMeTotal`. `computeSummary(debts:)` adds what you owe
+  people to **Still owed** (so Net position on the Dashboard includes it).
+- **I owe:** "You owe" (loans + people), loan cards (`LoanCards`), People
+  with Pay back, money taken from your own savings (shown, not in the
+  total), Paid off loans, and Paid back people. **Owed to me:** Lent money
+  and Waiting for payment, each with Collect (partial is fine), and
+  Collected. Tapping a row opens `DebtPage`: what's left, history, delete
+  (removes its entries too).
+- **Your money** leads with **Net worth** = Cash on hand + Savings + Owed
+  to you − loans − what you owe people.

@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-const int schemaVersion = 8;
+const int schemaVersion = 9;
 const String databaseFileName = 'finance.db';
 
 const List<String> _schemaV1 = <String>[
@@ -98,6 +98,22 @@ const List<String> _upgradeToV8 = <String>[
   'ALTER TABLE accounts ADD COLUMN usd INTEGER NOT NULL DEFAULT 0',
 ];
 
+/// Version 9: Owed. People and jobs you are owed by or owe (loans stay in
+/// their own table); entries link to them through `debt_id`.
+const List<String> _upgradeToV9 = <String>[
+  '''
+CREATE TABLE debts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  created TEXT NOT NULL,
+  due_date TEXT,
+  note TEXT NOT NULL DEFAULT ''
+)''',
+  'ALTER TABLE entries ADD COLUMN debt_id INTEGER',
+];
+
 /// Opens (and creates on first run) the app database.
 Future<Database> openAppDatabase() async {
   final dir = await getDatabasesPath();
@@ -130,6 +146,9 @@ Future<Database> openAppDatabase() async {
         await db.execute(sql);
       }
       for (final sql in _upgradeToV8) {
+        await db.execute(sql);
+      }
+      for (final sql in _upgradeToV9) {
         await db.execute(sql);
       }
     },
@@ -166,6 +185,11 @@ Future<Database> openAppDatabase() async {
       }
       if (oldVersion < 8) {
         for (final sql in _upgradeToV8) {
+          await db.execute(sql);
+        }
+      }
+      if (oldVersion < 9) {
+        for (final sql in _upgradeToV9) {
           await db.execute(sql);
         }
       }

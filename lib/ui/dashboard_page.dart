@@ -432,7 +432,7 @@ class _NowCards extends StatelessWidget {
         icon: Icons.account_balance_outlined,
         value: formatPeso(s.stillOwed),
         valueColor: s.stillOwed > 0 ? debtColor(context) : null,
-        detail: 'All loans',
+        detail: state.iOwePeople > 0 ? 'Loans and people' : 'All loans',
       ),
       StatCard(
         label: 'Left to pay',
@@ -775,6 +775,11 @@ class _BreakdownCard extends StatelessWidget {
       case EntryType.savingsTake:
       case EntryType.savingsBack:
         return 'From savings';
+      case EntryType.lent:
+      case EntryType.collected:
+      case EntryType.borrowed:
+      case EntryType.repaid:
+        return 'Lent and borrowed';
     }
   }
 
@@ -829,6 +834,9 @@ class _BreakdownCard extends StatelessWidget {
               if (t == EntryType.bill && s.fromSavings != 0)
                 _flowTile(context, Icons.savings_outlined, 'From savings',
                     s.fromSavings),
+              if (t == EntryType.loanPayment && s.fromPeople != 0)
+                _flowTile(context, Icons.handshake_outlined,
+                    'Lent and borrowed', s.fromPeople),
             ],
             if (s.adjustments != 0)
               _flowTile(context, iconForType(EntryType.adjustIn),

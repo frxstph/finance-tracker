@@ -12,9 +12,8 @@ import 'calculator_page.dart';
 import 'bills_page.dart';
 import 'dashboard_page.dart';
 import 'entries_page.dart';
-import 'loan_form_page.dart';
 import 'import_page.dart';
-import 'loans_page.dart';
+import 'owed_page.dart';
 import 'quick_add_page.dart';
 import 'scan_camera_page.dart';
 import 'theme.dart';
@@ -40,7 +39,7 @@ class _HomeShellState extends State<HomeShell> {
     'Dashboard',
     'Entries',
     'Monthly',
-    'Loans',
+    'Owed',
   ];
 
   void _openQuickAdd() {
@@ -131,11 +130,12 @@ class _HomeShellState extends State<HomeShell> {
         );
       case 3:
         return FloatingActionButton.extended(
-          key: const ValueKey<String>('add-loan'),
-          heroTag: 'add-loan',
-          onPressed: () => showNewLoanForm(context),
+          key: const ValueKey<String>('add-owed'),
+          heroTag: 'add-owed',
+          onPressed: () =>
+              showAddOwedSheet(context, toMe: owedShowsToMe.value),
           icon: const Icon(Icons.add),
-          label: const Text('Add loan'),
+          label: const Text('Add'),
         );
       default:
         // Dashboard and Entries add through the Scan button.
@@ -332,7 +332,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  /// Tab bar slots: Dashboard, Entries, (Scan), Monthly, Loans.
+  /// Tab bar slots: Dashboard, Entries, (Scan), Monthly, Owed.
   int get _navIndex => _index < 2 ? _index : _index + 1;
 
   void _onNav(int i) {
@@ -357,7 +357,7 @@ class _HomeShellState extends State<HomeShell> {
           DashboardPage(),
           EntriesPage(),
           BillsPage(),
-          LoansPage(),
+          OwedPage(),
         ],
       ),
       floatingActionButton: _addButton(),
@@ -393,7 +393,7 @@ class _HomeShellState extends State<HomeShell> {
               NavigationDestination(
                 icon: Icon(Icons.account_balance_outlined),
                 selectedIcon: Icon(Icons.account_balance),
-                label: 'Loans',
+                label: 'Owed',
               ),
             ],
           ),

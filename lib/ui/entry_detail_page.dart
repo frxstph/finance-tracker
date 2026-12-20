@@ -76,7 +76,9 @@ class EntryDetailPage extends StatelessWidget {
         actions: <Widget>[
           // Transfers and savings moves are made on Your money; to change
           // one, delete it and make it again.
-          if (!entry.type.isTransfer && !entry.type.isSavingsMove)
+          if (!entry.type.isTransfer &&
+              !entry.type.isSavingsMove &&
+              !entry.type.isDebtMove)
             IconButton(
               tooltip: 'Edit',
               icon: const Icon(Icons.edit_outlined),

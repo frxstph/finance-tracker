@@ -1,5 +1,6 @@
 import 'bill_schedule.dart';
 import 'dates.dart';
+import 'debts.dart';
 import 'models.dart';
 
 /// One bill's status in a month: how many times it is due and paid.
@@ -116,7 +117,21 @@ class MonthSummary {
   /// Money in minus money out during this month only. Transfers between
   /// accounts change nothing.
   int get monthChange =>
-      income + loanReceived + adjustments + fromSavings - spent - loanPaid;
+      income +
+      loanReceived +
+      adjustments +
+      fromSavings +
+      fromPeople -
+      spent -
+      loanPaid;
+
+  /// Borrowed plus collected, minus lent and paid back, this month (Owed).
+  /// Neither income nor spending.
+  int get fromPeople =>
+      (breakdown[EntryType.borrowed] ?? 0) +
+      (breakdown[EntryType.collected] ?? 0) -
+      (breakdown[EntryType.lent] ?? 0) -
+      (breakdown[EntryType.repaid] ?? 0);
 
   /// Taken from savings minus put back this month. Neither income nor
   /// spending.
@@ -260,6 +275,7 @@ MonthSummary computeSummary({
   required List<Bill> bills,
   required List<Loan> loans,
   List<IncomeSource> incomes = const <IncomeSource>[],
+  List<Debt> debts = const <Debt>[],
 }) {
   final receivedIncomeIds = <int>{};
   final breakdown = <EntryType, int>{
@@ -295,6 +311,8 @@ MonthSummary computeSummary({
   for (final loan in loans) {
     stillOwed += loanBalance(loan, totals);
   }
+  // Small debts to people count too (Owed, I owe).
+  stillOwed += iOweTotal(debts, debtPaidTotals(entries));
 
   final loanDues = <int, int>{};
   for (final loan in loans) {
