@@ -9,14 +9,25 @@ import '../domain/money.dart';
 const Color seedColor = Color(0xFF2E7D5B);
 
 /// App version shown in settings. Keep in sync with pubspec.yaml.
-const String appVersion = '1.23.1';
+const String appVersion = '1.24.0';
 
-ThemeData buildTheme(Brightness brightness) {
+/// [shadows]: 0 = the usual flat cards, 1 = soft drop shadows, 2 = strong.
+ThemeData buildTheme(Brightness brightness, {int shadows = 0}) {
   final scheme =
       ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness);
+  final dark = brightness == Brightness.dark;
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
+    cardTheme: shadows == 0
+        ? null
+        : CardThemeData(
+            // White cards that lift off the page on a green-tinted shadow.
+            color: scheme.surfaceContainerLowest,
+            surfaceTintColor: Colors.transparent,
+            shadowColor: dark ? Colors.black : const Color(0xFF0F3D26),
+            elevation: shadows == 1 ? 3 : 8,
+          ),
   );
 }
 

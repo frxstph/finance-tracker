@@ -141,6 +141,9 @@ Done in v1.23: profiles ("books"), such as Personal and Business, each with
 its own accounts, entries, bills and loans, an optional PIN of its own,
 and the widget following the open book.
 
+Testing in v1.24: Settings › Try new look, with parallax scrolling on the
+Dashboard and drop shadows on cards, to keep or drop after a try.
+
 **Next:** your ideas.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of

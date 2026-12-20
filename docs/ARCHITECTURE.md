@@ -920,3 +920,22 @@ savings, budget and receipt photos.
   PIN); Settings › Books (open, rename, add/remove PIN, delete with
   confirmation; not book 1, not the open one).
 - Backups and CSV exports are per book.
+
+## 44. v1.24 Try new look (test switches)
+
+Two switches in Settings › Try new look, both off by default, so the look
+can be felt on a real phone with real data before it is kept or dropped.
+They live in prefs.json (`parallax`, `shadows`), not in backups.
+
+- **Parallax scrolling** (Dashboard only): the page is split into a top
+  layer (month, Today / Plan ahead, Owed to savings, Safe to spend) and a
+  rounded sheet with the other cards. `_ParallaxLayer` listens to the
+  page's ScrollController, moves the top layer down by half the scroll
+  offset (so it travels at half speed) and fades it out over 320 px. The
+  sheet paints after it, so it slides over the top layer. The sheet has a
+  minimum height of 70% of the screen so the page always scrolls a little.
+  Off when the phone asks for reduced motion (`disableAnimations`).
+- **Drop shadows** (all cards): `buildTheme(shadows:)` gives cards a white
+  fill and a green-tinted shadow, elevation 3 (Soft) or 8 (Strong). Off
+  leaves the theme untouched. MaterialApp listens to AppPrefs, so the
+  change shows at once.

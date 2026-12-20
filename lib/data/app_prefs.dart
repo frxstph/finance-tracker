@@ -12,6 +12,15 @@ class AppPrefs extends ChangeNotifier {
   final File _file;
   bool _reminders = false;
   int _usdRate = 6400;
+  bool _parallax = false;
+  int _shadows = 0;
+
+  /// Try new look: the Dashboard's top part scrolls slower than the cards
+  /// below it and fades out. Off by default.
+  bool get parallax => _parallax;
+
+  /// Try new look: card shadows. 0 = the usual look, 1 = soft, 2 = strong.
+  int get shadows => _shadows;
 
   /// Pesos per US dollar, in centavos (6400 = ₱64.00 per \$1). Converts
   /// dollar accounts (Wise) for typing in and showing.
@@ -31,6 +40,11 @@ class AppPrefs extends ChangeNotifier {
           prefs._reminders = json['reminders'] == true;
           final rate = json['usd_rate'];
           if (rate is int && rate > 0) prefs._usdRate = rate;
+          prefs._parallax = json['parallax'] == true;
+          final shadows = json['shadows'];
+          if (shadows is int && shadows >= 0 && shadows <= 2) {
+            prefs._shadows = shadows;
+          }
         }
       }
     } catch (_) {
@@ -52,11 +66,25 @@ class AppPrefs extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setParallax(bool on) async {
+    _parallax = on;
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> setShadows(int level) async {
+    _shadows = level.clamp(0, 2);
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> _save() async {
     final tmp = File('${_file.path}.tmp');
     await tmp.writeAsString(jsonEncode(<String, Object?>{
       'reminders': _reminders,
       'usd_rate': _usdRate,
+      'parallax': _parallax,
+      'shadows': _shadows,
     }), flush: true);
     await tmp.rename(_file.path);
   }
