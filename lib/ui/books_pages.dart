@@ -196,7 +196,7 @@ class _PinDialogState extends State<_PinDialog> {
 }
 
 /// Asks for a new 4 or 6 digit PIN twice. Null when cancelled.
-Future<String?> askNewPin(BuildContext context) {
+Future<String?> askNewBookPin(BuildContext context) {
   return showDialog<String>(
     context: context,
     builder: (_) => const _NewPinDialog(),
@@ -321,7 +321,7 @@ class _NewBookPageState extends State<_NewBookPage> {
     }
     String? pin;
     if (_lock) {
-      pin = await askNewPin(context);
+      pin = await askNewBookPin(context);
       if (pin == null) return;
     }
     if (!mounted) return;
@@ -464,7 +464,7 @@ class _BooksPage extends StatelessWidget {
           if (name == null) return;
           await books.rename(book, name);
         case _BookAction.setPin:
-          final pin = await askNewPin(context);
+          final pin = await askNewBookPin(context);
           if (pin == null) return;
           await books.setPin(book, pin);
         case _BookAction.removePin:
