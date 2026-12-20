@@ -16,22 +16,26 @@ bool isSafePhotoName(String name) {
 /// Receipt photos live in `<app documents>/receipts/`. Only file names are
 /// stored in the database.
 class PhotoStore {
-  PhotoStore(this.documentsPath);
+  PhotoStore(this.documentsPath, {this.folderName = receiptsFolderName});
 
   /// Absolute path of the app documents folder.
   final String documentsPath;
 
+  /// The receipts folder inside it: "receipts" for the first book,
+  /// "receipts_<id>" for others.
+  final String folderName;
+
   final Random _random = Random();
 
-  static Future<PhotoStore> open() async {
+  static Future<PhotoStore> open({String folder = receiptsFolderName}) async {
     final docs = await getApplicationDocumentsDirectory();
-    final store = PhotoStore(docs.path);
+    final store = PhotoStore(docs.path, folderName: folder);
     await store.receiptsDir.create(recursive: true);
     return store;
   }
 
   Directory get receiptsDir =>
-      Directory(p.join(documentsPath, receiptsFolderName));
+      Directory(p.join(documentsPath, folderName));
 
   File fileFor(String name) => File(p.join(receiptsDir.path, name));
 

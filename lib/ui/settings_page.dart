@@ -6,7 +6,9 @@ import '../data/backup.dart';
 import '../data/device_bridge.dart';
 import '../domain/money.dart';
 import '../state/app_state.dart';
+import '../state/books_controller.dart';
 import '../state/lock_controller.dart';
+import 'books_pages.dart';
 import 'money_sheets.dart';
 import 'pin_pages.dart';
 import 'theme.dart';
@@ -246,6 +248,17 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: Text('${formatPeso(prefs.usdRate)} per \$1, for dollar '
                 'accounts like Wise'),
             onTap: () => showUsdRateDialog(context),
+          ),
+          const Divider(),
+          heading('Books'),
+          ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text('Books'),
+            subtitle: Text(BooksScope.of(context).several
+                ? '${BooksScope.of(context).books.length} books · '
+                    '${BooksScope.of(context).active.name} open'
+                : 'Keep separate books, like Personal and Business'),
+            onTap: () => showBooksPage(context),
           ),
           const Divider(),
           heading('Your data'),

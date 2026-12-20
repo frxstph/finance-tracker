@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'data/app_prefs.dart';
-import 'data/backup.dart';
-import 'data/db.dart';
+import 'data/books.dart';
 import 'data/lock_store.dart';
-import 'data/photos.dart';
-import 'data/repository.dart';
 import 'state/app_state.dart';
-import 'state/device_sync.dart';
+import 'state/books_controller.dart';
 import 'state/lock_controller.dart';
 import 'ui/home_shell.dart';
 import 'ui/lock_screen.dart';
@@ -16,24 +13,56 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    final db = await openAppDatabase();
-    final photos = await PhotoStore.open();
-    final repo = Repository(db);
-    final state = AppState(
-      repository: repo,
-      photos: photos,
-      backup: BackupService(repo, photos),
-    );
     // Load the lock first so nothing shows before the PIN screen.
     final lock = LockController(await LockStore.open());
     await lock.load();
     final prefs = await AppPrefs.open();
-    runApp(FinanceApp(state: state, lock: lock, prefs: prefs));
-    // Widget and reminders follow the data from here on.
-    DeviceSync(state: state, lock: lock, prefs: prefs);
-    await state.load();
+    final books = BooksController(
+      await BookStore.open(),
+      lock: lock,
+      prefs: prefs,
+    );
+    // Opens the last books used (its widget and reminders follow it).
+    final started = books.start();
+    runApp(BooksApp(books: books));
+    await started;
   } catch (e) {
     runApp(StartupErrorApp(message: e.toString()));
+  }
+}
+
+/// Rebuilds the whole app, from the Dashboard, when you switch books.
+class BooksApp extends StatelessWidget {
+  const BooksApp({super.key, required this.books});
+
+  final BooksController books;
+
+  @override
+  Widget build(BuildContext context) {
+    return BooksScope(
+      controller: books,
+      child: ListenableBuilder(
+        listenable: books,
+        builder: (context, _) {
+          if (books.generation == 0) {
+            return MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: buildTheme(Brightness.light),
+              darkTheme: buildTheme(Brightness.dark),
+              home: const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              ),
+            );
+          }
+          return FinanceApp(
+            key: ValueKey<int>(books.generation),
+            state: books.state,
+            lock: books.lock,
+            prefs: books.prefs,
+          );
+        },
+      ),
+    );
   }
 }
 

@@ -137,7 +137,11 @@ Done in v1.22: the four Dashboard tiles open their details (Your money,
 Owed, what's left to pay, and a This month page with the breakdown and
 Spending chart), so the Dashboard fits on one screen.
 
-**Next:** profiles (separate books, such as Personal and Business).
+Done in v1.23: profiles ("books"), such as Personal and Business, each with
+its own accounts, entries, bills and loans, an optional PIN of its own,
+and the widget following the open book.
+
+**Next:** your ideas.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
 it).

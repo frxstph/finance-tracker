@@ -4,10 +4,12 @@ import 'package:image_picker/image_picker.dart';
 import '../data/receipt_reader.dart';
 import '../domain/receipt_match.dart';
 import '../state/app_state.dart';
+import '../state/books_controller.dart';
 import '../state/lock_controller.dart';
 
 import 'accounts_page.dart';
 import 'bill_form_page.dart';
+import 'books_pages.dart';
 import 'calculator_page.dart';
 import 'bills_page.dart';
 import 'dashboard_page.dart';
@@ -64,6 +66,40 @@ class _HomeShellState extends State<HomeShell> {
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+    );
+  }
+
+  /// With more than one book, the Dashboard's title is the open book's
+  /// name; tap it to switch.
+  Widget _title(BuildContext context) {
+    final books = BooksScope.of(context);
+    if (_index != 0 || !books.several) return Text(_titles[_index]);
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => showBooksSheet(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Dashboard',
+                style: theme.textTheme.labelSmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Flexible(
+                  child: Text(books.active.name,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -358,7 +394,7 @@ class _HomeShellState extends State<HomeShell> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        title: _title(context),
         actions: _actions(),
       ),
       body: IndexedStack(

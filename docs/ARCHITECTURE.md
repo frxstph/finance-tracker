@@ -895,3 +895,28 @@ with no scrolling. Each tile's detail line ends with "›":
 - **Net position** → `MonthPage`: how it's worked out (cash on hand − bills
   and savings left − still owed), the This month breakdown and the
   Spending chart, which moved off the Dashboard.
+
+## 43. v1.23 Profiles ("books")
+
+Separate sets of everything: accounts, entries, bills, loans, Owed,
+savings, budget and receipt photos.
+- `data/books.dart` (unit tested): `Book` (id, name, optional own PIN as a
+  salted SHA-256), `BookStore` (`books.json` in the documents folder; no
+  file means one book, "Personal"). Book 1 keeps the original files
+  (`finance.db`, `receipts/`), so nothing moves for people with one book;
+  others use `finance_<id>.db` and `receipts_<id>/`.
+  `openAppDatabase(fileName:)` and `PhotoStore.open(folder:)` take them.
+- `state/books_controller.dart`: owns the open book's database, AppState
+  and DeviceSync. Switching opens the other database, builds a new
+  AppState and DeviceSync (so the widget and reminders follow the open
+  book), bumps `generation` and the app rebuilds from the Dashboard
+  (`BooksApp` keys `FinanceApp` by it); the old database closes after the
+  frame. `BooksScope` gives screens the controller. A book with its own PIN
+  is never opened at start: the app starts in book 1 and asks for the PIN
+  when you switch. Book 1 uses the app lock instead of its own PIN.
+- **Screens** (`books_pages.dart`): with more than one book the Dashboard
+  title is the book's name with ▾, opening Switch books; New books (name,
+  start with nothing or a copy of your account names at ₱0, optional own
+  PIN); Settings › Books (open, rename, add/remove PIN, delete with
+  confirmation; not book 1, not the open one).
+- Backups and CSV exports are per book.

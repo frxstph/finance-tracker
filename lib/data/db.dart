@@ -121,11 +121,12 @@ const List<String> _upgradeToV10 = <String>[
   "ALTER TABLE bills ADD COLUMN kept_in TEXT NOT NULL DEFAULT ''",
 ];
 
-/// Opens (and creates on first run) the app database.
-Future<Database> openAppDatabase() async {
+/// Opens (and creates on first run) the app database: [fileName] is
+/// "finance.db" for the first book, "finance_<id>.db" for others.
+Future<Database> openAppDatabase({String fileName = databaseFileName}) async {
   final dir = await getDatabasesPath();
   return openDatabase(
-    p.join(dir, databaseFileName),
+    p.join(dir, fileName),
     version: schemaVersion,
     onConfigure: (Database db) async {
       await db.execute('PRAGMA foreign_keys = ON');
@@ -210,4 +211,10 @@ Future<Database> openAppDatabase() async {
       }
     },
   );
+}
+
+/// Deletes a book's database file (never the one that is open).
+Future<void> deleteAppDatabase(String fileName) async {
+  final dir = await getDatabasesPath();
+  await deleteDatabase(p.join(dir, fileName));
 }
