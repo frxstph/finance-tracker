@@ -20,6 +20,7 @@ import 'widgets/due_day_nudge.dart';
 import 'widgets/info_card.dart';
 import 'widgets/spending_card.dart';
 import 'widgets/stat_card.dart';
+import 'widgets/parallax_header.dart';
 
 /// Home screen. "Today" shows the selected month as recorded; "Plan ahead"
 /// shows where cash and net position land if every expected income arrives
@@ -47,8 +48,8 @@ class _DashboardPageState extends State<DashboardPage> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: <Widget>[
-        const MonthSwitcher(),
-        Padding(
+        const ParallaxHeader(child: MonthSwitcher()),
+        ParallaxHeader(child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
             children: <Widget>[
@@ -80,7 +81,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ],
           ),
-        ),
+        )),
         if (_forecast)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -629,7 +630,7 @@ class MonthPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
         children: <Widget>[
-          Card(
+          ParallaxHeader(child: Card(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: Column(
@@ -664,7 +665,7 @@ class MonthPage extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+          )),
           const SizedBox(height: 8),
           const _BreakdownCard(),
           const SizedBox(height: 8),

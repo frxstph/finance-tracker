@@ -14,6 +14,7 @@ import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/month_switcher.dart';
+import 'widgets/parallax_header.dart';
 
 /// Which side of Owed is showing, so the Add button knows what to add.
 final ValueNotifier<bool> owedShowsToMe = ValueNotifier<bool>(false);
@@ -32,7 +33,7 @@ class OwedPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: <Widget>[
-            Padding(
+            ParallaxHeader(child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: SegmentedButton<bool>(
                 segments: const <ButtonSegment<bool>>[
@@ -43,7 +44,7 @@ class OwedPage extends StatelessWidget {
                 showSelectedIcon: false,
                 onSelectionChanged: (v) => owedShowsToMe.value = v.first,
               ),
-            ),
+            )),
             const SizedBox(height: 12),
             if (toMe) const _OwedToMe() else const _IOwe(),
           ],
@@ -462,7 +463,7 @@ class DebtPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
-          Padding(
+          ParallaxHeader(child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -486,7 +487,7 @@ class DebtPage extends StatelessWidget {
                   ),
               ],
             ),
-          ),
+          )),
           if (entries.isNotEmpty) ...<Widget>[
             const Divider(height: 24),
             Padding(

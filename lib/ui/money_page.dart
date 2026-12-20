@@ -10,6 +10,7 @@ import 'accounts_page.dart';
 import 'money_sheets.dart';
 import 'theme.dart';
 import 'widgets/count_cash_dialog.dart';
+import 'widgets/parallax_header.dart';
 
 /// Opens "Your money".
 Future<void> showMoneyPage(BuildContext context) {
@@ -60,7 +61,7 @@ class MoneyPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
-          Card(
+          ParallaxHeader(child: Card(
             margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
@@ -110,7 +111,7 @@ class MoneyPage extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+          )),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: Wrap(

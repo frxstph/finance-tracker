@@ -945,3 +945,10 @@ standard and removes the switch (the old prefs.json keys are ignored).
   and fades it out over 180 px. A ClipRect keeps the content inside the
   header's own space, so it slips away behind an edge rather than showing
   through between cards. Phones set to reduce motion get a plain header.
+
+v1.25.1 uses ParallaxHeader on the other summary screens too, so scrolling
+feels the same everywhere: Dashboard (month, then Today / Plan ahead, each
+in its own header), This month (Net position card), Owed (I owe / Owed to
+me switch), a debt's page (amount left) and Your money (Net worth card).
+Forms, Settings and the QR accounts list have no summary on top and keep
+a plain list.

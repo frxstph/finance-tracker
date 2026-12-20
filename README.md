@@ -142,7 +142,8 @@ its own accounts, entries, bills and loans, an optional PIN of its own,
 and the widget following the open book.
 
 Done in v1.25: Entries and Monthly in clean grouped cards, with a
-parallax header that slides away as you scroll.
+parallax header that slides away as you scroll (v1.25.1: on every
+summary screen).
 
 **Next:** your ideas.
 
