@@ -198,7 +198,7 @@ class _SettingsPageState extends State<SettingsPage> {
         );
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         children: <Widget>[
           if (_busy) const LinearProgressIndicator(),
           heading('App lock'),
@@ -290,7 +290,7 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: Text('Version $appVersion · works offline'),
           ),
         ],
-      ),
+      )),
     );
   }
 }

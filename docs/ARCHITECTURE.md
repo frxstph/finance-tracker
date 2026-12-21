@@ -961,3 +961,16 @@ the fade is eased (Curves.easeOut over 140 px). The child sits in a
 RepaintBoundary, so scrolling only moves and fades an already-drawn layer.
 The Dashboard's month and Today / Plan ahead rows are one header again, so
 they move together.
+
+## 45. v1.25.3 Screens stay above the system bar
+
+Newer Android draws apps edge to edge, under the system navigation bar.
+The tabs were fine (the NavigationBar takes the inset), but screens opened
+on top of them, like the Calculator, had their bottom under the Android
+buttons. Every pushed screen's body is now wrapped in
+`SafeArea(top: false)`: Calculator (all four tabs), Settings, Your money,
+This month, the bill, loan, account and entry forms, entry and loan
+details, a debt's page, Accounts, Books, New book and Set due days. iPhone
+gets the same gap above its home bar. Screens that already had a bottom
+bar or their own SafeArea (Confirm payment, Import, PIN, lock, camera)
+are unchanged.

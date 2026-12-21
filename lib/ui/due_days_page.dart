@@ -139,7 +139,7 @@ class _DueDaysPageState extends State<DueDaysPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           Text(
@@ -176,7 +176,7 @@ class _DueDaysPageState extends State<DueDaysPage> {
             style: theme.textTheme.bodySmall,
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -91,7 +91,7 @@ class EntryDetailPage extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         children: <Widget>[
           if (photo != null)
             Image.file(
@@ -149,7 +149,7 @@ class EntryDetailPage extends StatelessWidget {
               title: Text(entry.note),
             ),
         ],
-      ),
+      )),
     );
   }
 }

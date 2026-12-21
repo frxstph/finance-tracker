@@ -399,7 +399,7 @@ class _NewBookPageState extends State<_NewBookPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           TextField(
@@ -435,7 +435,7 @@ class _NewBookPageState extends State<_NewBookPage> {
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -499,7 +499,7 @@ class _BooksPage extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Books')),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         children: <Widget>[
           for (final b in books.books)
             ListTile(
@@ -547,7 +547,7 @@ class _BooksPage extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

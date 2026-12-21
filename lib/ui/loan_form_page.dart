@@ -239,7 +239,7 @@ class _LoanFormPageState extends State<LoanFormPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           TextField(
@@ -357,7 +357,7 @@ class _LoanFormPageState extends State<LoanFormPage> {
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }

@@ -176,7 +176,7 @@ class _PaidOffLoanPage extends StatelessWidget {
     ]..sort((a, b) => b.date.compareTo(a.date));
     return Scaffold(
       appBar: AppBar(title: Text(loan.name)),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
         children: <Widget>[
           _LoanCard(
@@ -208,7 +208,7 @@ class _PaidOffLoanPage extends StatelessWidget {
               ),
             ),
         ],
-      ),
+      )),
     );
   }
 }

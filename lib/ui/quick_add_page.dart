@@ -302,7 +302,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           if (widget.scan != null) ...<Widget>[
@@ -379,7 +379,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
             onTap: _pickDate,
           ),
         ],
-      ),
+      )),
     );
   }
 

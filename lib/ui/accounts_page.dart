@@ -34,7 +34,7 @@ class AccountsPage extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: const Text('Add account'),
       ),
-      body: accounts.isEmpty
+      body: SafeArea(top: false, child: accounts.isEmpty
           ? ListView(
               children: <Widget>[
                 EmptyState(
@@ -52,7 +52,7 @@ class AccountsPage extends StatelessWidget {
                 for (final a in accounts)
                   _AccountCard(account: a, photo: state.accountPhotoFile(a)),
               ],
-            ),
+            )),
     );
   }
 }

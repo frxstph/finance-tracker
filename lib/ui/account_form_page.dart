@@ -112,7 +112,7 @@ class _AccountFormPageState extends State<AccountFormPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           TextField(
@@ -173,7 +173,7 @@ class _AccountFormPageState extends State<AccountFormPage> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
-      ),
+      )),
     );
   }
 }

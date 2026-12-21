@@ -634,7 +634,7 @@ class MonthPage extends StatelessWidget {
         );
     return Scaffold(
       appBar: AppBar(title: Text(monthLabel(state.month))),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
         children: <Widget>[
           ParallaxHeader(child: Card(
@@ -678,7 +678,7 @@ class MonthPage extends StatelessWidget {
           const SizedBox(height: 8),
           const SpendingCard(),
         ],
-      ),
+      )),
     );
   }
 }

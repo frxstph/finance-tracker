@@ -58,7 +58,7 @@ class MoneyPage extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
           ParallaxHeader(child: Card(
@@ -180,7 +180,7 @@ class MoneyPage extends StatelessWidget {
             onTap: () => showUsdRateDialog(context),
           ),
         ],
-      ),
+      )),
     );
   }
 }

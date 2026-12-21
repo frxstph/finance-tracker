@@ -43,14 +43,14 @@ class CalculatorPage extends StatelessWidget {
             ],
           ),
         ),
-        body: const TabBarView(
+        body: SafeArea(top: false, child: TabBarView(
           children: <Widget>[
             _CalculatorTab(),
             _LoanTab(),
             _SplitTab(),
             _AffordTab(),
           ],
-        ),
+        )),
       ),
     );
   }
