@@ -16,6 +16,7 @@ import 'widgets/dialogs.dart';
 import 'widgets/photo_section.dart';
 import 'widgets/picker_field.dart';
 import 'widgets/type_selector.dart';
+import 'widgets/save_pulse.dart';
 
 /// Full-screen add/edit form. Defaults to a daily spend dated today, so a
 /// plain daily spend is: tap Add, type the amount, tap Save.
@@ -297,6 +298,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
     }
     if (!mounted) return;
     HapticFeedback.lightImpact();
+    showSavePulse(context);
     Navigator.of(context).pop();
   }
 

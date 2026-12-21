@@ -5,7 +5,19 @@ import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'widgets/dialogs.dart';
 
-/// Deletes [entry] at once and offers Undo for a few seconds. Its photo is
+/// "Delete this entry?" — asked before every delete. Undo stays as a
+/// backup after.
+Future<bool> askDeleteEntry(BuildContext context, Entry entry) => confirm(
+      context,
+      title: 'Delete this entry?',
+      message: entry.hasPhoto
+          ? 'The entry and its photo will be removed.'
+          : 'The entry will be removed.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+
+/// Deletes [entry] (after [askDeleteEntry]) and offers Undo for a few seconds. Its photo is
 /// kept until Undo is gone, so Undo brings the entry back whole.
 /// [messenger]: pass one captured before a page closes.
 Future<void> deleteEntryWithUndo(

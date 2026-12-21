@@ -12,6 +12,7 @@ import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/photo_section.dart';
 import 'entry_actions.dart';
+import 'widgets/save_pulse.dart';
 
 /// The short "confirm payment" screen behind the Pay buttons on bills and
 /// loans: the amount is already filled in, you add a photo and confirm.
@@ -133,6 +134,7 @@ class _ConfirmPaymentPageState extends State<ConfirmPaymentPage> {
     }
     if (!mounted) return;
     HapticFeedback.lightImpact();
+    showSavePulse(context);
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     showSavedWithUndo(context, messenger, state,

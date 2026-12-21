@@ -151,6 +151,9 @@ Received, search in Entries, long-press an entry to Edit / Copy / Delete,
 last-month comparison in the Spending chart, and a light vibration on
 saves.
 
+Done in v1.26.1: the Coin pal app icon, "Delete this entry?" is back
+(with Undo after), and a soft pulse with the vibration when you save.
+
 **Next:** your ideas.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of

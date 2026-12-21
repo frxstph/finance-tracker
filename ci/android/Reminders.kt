@@ -106,7 +106,7 @@ class ReminderReceiver : BroadcastReceiver() {
             Notification.Builder(context)
         }
         val notification = builder
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_stat_coin)
             .setContentTitle(intent.getStringExtra("title") ?: "Due soon")
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))

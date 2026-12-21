@@ -25,8 +25,9 @@ class EntryDetailPage extends StatelessWidget {
     );
   }
 
-  /// Deletes at once, closes the page and offers Undo on the page below.
+  /// Asks first, then closes the page and offers Undo on the page below.
   Future<void> _delete(BuildContext context, Entry entry) async {
+    if (!await askDeleteEntry(context, entry) || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     await deleteEntryWithUndo(context, entry, messenger: messenger);

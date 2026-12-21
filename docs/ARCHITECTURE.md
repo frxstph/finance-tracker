@@ -1021,3 +1021,22 @@ are unchanged.
   and a selection click when the month changes.
 - **Salary row**: the Received chip is a small outlined pill and the
   amount line stays on one line.
+
+## 47. v1.26.1 Coin pal icon, delete confirmation, save pulse
+
+- **App icon: Coin pal** (a smiling gold coin peeking out of a pocket, on
+  green). ci/android/res holds legacy and round PNGs for every density,
+  an adaptive icon (mipmap-anydpi-v26: background colour #1F6B45, the
+  mascot as foreground inside the 66 dp safe zone, and a one-colour
+  monochrome layer for Android 13+ themed icons) and `ic_stat_coin`, a
+  white coin-and-pocket silhouette used as the reminders' notification
+  icon. The source drawing and its Happy / Wink / Yay moods are in
+  docs/brand/ for later in-app use.
+- **Delete asks again**: `askDeleteEntry` ("Delete this entry?") runs
+  before every delete (entry page and long-press); Undo stays as a backup.
+  Pay, Received and Set aside always kept their confirm screen.
+- **Save pulse** (widgets/save_pulse.dart): with the light vibration on
+  Pay, Received, Set aside and Save, a green check pops in mid-screen and
+  a soft ring grows and fades (800 ms) on the root overlay, so it keeps
+  playing after the page closes. Ignores taps; skipped under reduce
+  motion.

@@ -134,7 +134,9 @@ class _EntriesPageState extends State<EntriesPage> {
           builder: (_) => QuickAddPage(copyOf: e),
         ));
       case 'delete':
-        await deleteEntryWithUndo(context, e);
+        if (await askDeleteEntry(context, e) && mounted) {
+          await deleteEntryWithUndo(context, e);
+        }
     }
   }
 
