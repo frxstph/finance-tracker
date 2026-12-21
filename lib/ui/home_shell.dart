@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/receipt_reader.dart';
@@ -23,6 +24,7 @@ import 'settings_page.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/group_card.dart';
 import 'widgets/name_amount_dialog.dart';
+import 'widgets/tab_scroll.dart';
 
 /// Bottom navigation: Dashboard, Entries, a raised Scan button in the
 /// middle, Monthly and Loans. Scan (camera, gallery or by hand) is how
@@ -172,6 +174,8 @@ class _HomeShellState extends State<HomeShell> {
           key: const ValueKey<String>('add-monthly'),
           heroTag: 'add-monthly',
           onPressed: _chooseMonthlyAdd,
+          isExtended: !_fabSmall,
+          tooltip: 'Add',
           icon: const Icon(Icons.add),
           label: const Text('Add'),
         );
@@ -181,6 +185,8 @@ class _HomeShellState extends State<HomeShell> {
           heroTag: 'add-owed',
           onPressed: () =>
               showAddOwedSheet(context, toMe: owedShowsToMe.value),
+          isExtended: !_fabSmall,
+          tooltip: 'Add',
           icon: const Icon(Icons.add),
           label: const Text('Add'),
         );
@@ -387,7 +393,32 @@ class _HomeShellState extends State<HomeShell> {
       _openScan();
       return;
     }
-    setState(() => _index = i < 2 ? i : i - 1);
+    final tab = i < 2 ? i : i - 1;
+    if (tab == _index) {
+      // Tapping the tab you're on scrolls it back to the top.
+      tabReselect.reselect(tab);
+      setState(() => _fabSmall = false);
+      return;
+    }
+    setState(() {
+      _index = tab;
+      _fabSmall = false;
+    });
+  }
+
+  /// The Add button shrinks to a round + while you scroll down, so it
+  /// doesn't cover the rows, and grows back when you scroll up.
+  bool _fabSmall = false;
+
+  bool _onUserScroll(UserScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    final small = n.direction == ScrollDirection.reverse
+        ? true
+        : n.direction == ScrollDirection.forward
+            ? false
+            : (n.metrics.pixels <= 0 ? false : _fabSmall);
+    if (small != _fabSmall) setState(() => _fabSmall = small);
+    return false;
   }
 
   @override
@@ -400,14 +431,17 @@ class _HomeShellState extends State<HomeShell> {
         title: _title(context),
         actions: _actions(),
       ),
-      body: IndexedStack(
-        index: _index,
-        children: const <Widget>[
-          DashboardPage(),
-          EntriesPage(),
-          BillsPage(),
-          OwedPage(),
-        ],
+      body: NotificationListener<UserScrollNotification>(
+        onNotification: _onUserScroll,
+        child: IndexedStack(
+          index: _index,
+          children: const <Widget>[
+            DashboardPage(),
+            EntriesPage(),
+            BillsPage(),
+            OwedPage(),
+          ],
+        ),
       ),
       floatingActionButton: _addButton(),
       bottomNavigationBar: Stack(

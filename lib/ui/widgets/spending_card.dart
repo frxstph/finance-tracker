@@ -526,6 +526,31 @@ class _SpendingCardState extends State<SpendingCard> {
       if (hi == null || b.total > hi.total) hi = b;
       if (lo == null || b.total < lo.total) lo = b;
     }
+    // Compare to last month: this month so far against last month by the
+    // same date, and the last full month against the one before it.
+    final mtd = monthToDate(entries, today);
+    final lastName = _monthNames[(today.month + 10) % 12];
+    final thisName = _monthNames[today.month - 1];
+    InlineSpan moreLess(int d, String than) => d == 0
+        ? TextSpan(text: 'the same as $than')
+        : TextSpan(children: <InlineSpan>[
+            TextSpan(
+              text: '${formatPeso(d.abs())} ${d > 0 ? 'more' : 'less'}',
+              style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: d > 0 ? billsColor(context) : incomeColor(context)),
+            ),
+            TextSpan(text: ' than $than'),
+          ]);
+    final compare = <InlineSpan>[
+      TextSpan(text: 'Everyday in $thisName so far: '),
+      moreLess(mtd.thisMonth - mtd.lastMonth, '$lastName by this date'),
+      if (full.length >= 2) ...<InlineSpan>[
+        TextSpan(text: '\n${_monthNames[full.last.start.month - 1]} in all: '),
+        moreLess(full.last.total - full[full.length - 2].total,
+            _monthNames[full[full.length - 2].start.month - 1]),
+      ],
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -537,6 +562,7 @@ class _SpendingCardState extends State<SpendingCard> {
         ),
         const SizedBox(height: 12),
         _stacked(context, bars, barWidth: 14),
+        _footer(context, TextSpan(children: compare)),
         _footer(
           context,
           hi == null

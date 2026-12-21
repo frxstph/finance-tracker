@@ -7,10 +7,18 @@ import '../theme.dart';
 
 /// One entry row: type icon, title, amount, camera icon when it has a photo.
 class EntryTile extends StatelessWidget {
-  const EntryTile({super.key, required this.entry, required this.onTap});
+  const EntryTile({
+    super.key,
+    required this.entry,
+    required this.onTap,
+    this.onLongPress,
+  });
 
   final Entry entry;
   final VoidCallback onTap;
+
+  /// Long-press actions (Edit, Copy as new, Delete) where offered.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +35,7 @@ class EntryTile extends StatelessWidget {
         : ' · ${state.accountName(entry.accountId)}';
     return ListTile(
       onTap: onTap,
+      onLongPress: onLongPress,
       leading: CircleAvatar(
         backgroundColor: theme.colorScheme.secondaryContainer,
         foregroundColor: theme.colorScheme.onSecondaryContainer,

@@ -37,6 +37,35 @@ Future<bool> confirm(
   return result ?? false;
 }
 
+/// A message with Undo for 5 seconds. [onUndo] runs if Undo is tapped;
+/// [onGone] runs once the message closes any other way. Pass the
+/// [messenger] captured before a page closes, when [context] may be gone.
+void showUndo(
+  BuildContext context,
+  String message, {
+  required Future<void> Function() onUndo,
+  VoidCallback? onGone,
+  ScaffoldMessengerState? messenger,
+}) {
+  final m = messenger ?? ScaffoldMessenger.of(context);
+  m.hideCurrentSnackBar();
+  var open = true;
+  final controller = m.showSnackBar(SnackBar(
+    content: Text(message),
+    duration: const Duration(seconds: 5),
+    action: SnackBarAction(label: 'Undo', onPressed: () => onUndo()),
+  ));
+  controller.closed.then((reason) {
+    open = false;
+    if (reason != SnackBarClosedReason.action) onGone?.call();
+  });
+  // Newer Flutter keeps a message with an action open until tapped;
+  // close it after 5 seconds either way.
+  Future<void>.delayed(const Duration(seconds: 5), () {
+    if (open) controller.close();
+  });
+}
+
 void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

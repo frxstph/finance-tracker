@@ -11,9 +11,9 @@ import 'pay_pages.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/group_card.dart';
-import 'widgets/month_switcher.dart';
-import 'widgets/parallax_header.dart';
 import 'widgets/name_amount_dialog.dart';
+import 'widgets/pinned_month_bar.dart';
+import 'widgets/tab_scroll.dart';
 
 enum _BillAction { edit, toSavings, toBills, archive, unarchive, delete }
 
@@ -47,10 +47,10 @@ class BillsPage extends StatelessWidget {
         tiles.isEmpty ? tiles : <Widget>[GroupCard(children: tiles)];
     const gap = SizedBox(height: 24);
 
-    final list = ListView(
+    Widget list(ScrollController scroll) => ListView(
+      controller: scroll,
       padding: const EdgeInsets.only(bottom: 96),
       children: <Widget>[
-        const ParallaxHeader(child: MonthSwitcher()),
 
         // Everyday budget
         Padding(
@@ -208,7 +208,13 @@ class BillsPage extends StatelessWidget {
           ),
       ],
     );
-    return ColoredBox(color: groupedPageColor(context), child: list);
+    return ColoredBox(
+      color: groupedPageColor(context),
+      child: PinnedMonthBar(
+        color: groupedPageColor(context),
+        child: TabScroll(tab: 2, builder: list),
+      ),
+    );
   }
 }
 
@@ -255,10 +261,26 @@ class _IncomeTile extends StatelessWidget {
     if (!source.active) {
       trailingState = const SizedBox.shrink();
     } else if (received) {
-      trailingState = Chip(
-        avatar: Icon(Icons.check, size: 16, color: incomeColor(context)),
-        label: const Text('Received'),
-        visualDensity: VisualDensity.compact,
+      // A small outlined pill, so the amount line stays on one line.
+      trailingState = Container(
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(Icons.check, size: 16, color: incomeColor(context)),
+            const SizedBox(width: 4),
+            Text(
+              'Received',
+              style: theme.textTheme.labelLarge
+                  ?.copyWith(color: incomeColor(context)),
+            ),
+          ],
+        ),
       );
     } else {
       trailingState = FilledButton.tonal(
@@ -271,10 +293,13 @@ class _IncomeTile extends StatelessWidget {
       title: Text(source.name),
       subtitle: Text(
         '${formatPeso(source.amount)} · every ${ordinalDay(source.day)}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodyMedium?.copyWith(
           fontFeatures: tabularFigures,
         ),
       ),
+      contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
       onTap: () => showEditIncomeDialog(context, source),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
+import '../domain/search.dart';
 import '../domain/summary.dart';
 import '../state/app_state.dart';
+import 'entry_actions.dart';
 import 'entry_detail_page.dart';
 import 'quick_add_page.dart';
 import 'theme.dart';
 import 'widgets/empty_state.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/group_card.dart';
-import 'widgets/month_switcher.dart';
 import 'widgets/parallax_header.dart';
+import 'widgets/pinned_month_bar.dart';
+import 'widgets/tab_scroll.dart';
 
 /// Which entries the list shows.
 enum EntryFilter {
@@ -59,6 +63,80 @@ class EntriesPage extends StatefulWidget {
 class _EntriesPageState extends State<EntriesPage> {
   EntryFilter _filter = EntryFilter.all;
   bool _allMonths = false;
+  bool _searching = false;
+  final TextEditingController _search = TextEditingController();
+
+  String get _query => _searching ? _search.text.trim() : '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _closeSearch() {
+    setState(() {
+      _searching = false;
+      _search.clear();
+    });
+  }
+
+  /// Long-press: Edit, Copy as new, Delete.
+  Future<void> _entryActions(Entry e) async {
+    HapticFeedback.selectionClick();
+    final state = AppScope.read(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              title: Text(state.titleFor(e),
+                  style: Theme.of(sheet).textTheme.titleMedium),
+              subtitle: Text('${formatPeso(e.amount)} · ${_dayHeader(e.date)}'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Edit'),
+              onTap: () => Navigator.of(sheet).pop('edit'),
+            ),
+            if (e.type.userSelectable)
+              ListTile(
+                leading: const Icon(Icons.content_copy_outlined),
+                title: const Text('Copy as new'),
+                subtitle: const Text('Same details, dated today'),
+                onTap: () => Navigator.of(sheet).pop('copy'),
+              ),
+            ListTile(
+              leading: Icon(Icons.delete_outline,
+                  color: Theme.of(sheet).colorScheme.error),
+              title: Text('Delete',
+                  style: TextStyle(color: Theme.of(sheet).colorScheme.error)),
+              onTap: () => Navigator.of(sheet).pop('delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'edit':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => QuickAddPage(existing: e),
+        ));
+      case 'copy':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => QuickAddPage(copyOf: e),
+        ));
+      case 'delete':
+        await deleteEntryWithUndo(context, e);
+    }
+  }
 
   void _openDetail(Entry e) {
     final id = e.id;
@@ -108,10 +186,25 @@ class _EntriesPageState extends State<EntriesPage> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
-    final source = _allMonths ? state.allEntries : state.monthEntries;
+    final query = _query;
+    // Search looks through every month.
+    final source = _allMonths || query.isNotEmpty
+        ? state.allEntries
+        : state.monthEntries;
     final entries = <Entry>[
       for (final e in source)
-        if (_filter.matches(e.type)) e,
+        if ((_searching || _filter.matches(e.type)) &&
+            entryMatches(
+              query,
+              words: <String>[
+                state.titleFor(e),
+                e.note,
+                e.type.label,
+                if (e.accountId != null) state.accountName(e.accountId),
+              ],
+              amount: e.amount,
+            ))
+          e,
     ];
 
     final children = <Widget>[
@@ -119,12 +212,44 @@ class _EntriesPageState extends State<EntriesPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-      if (!_allMonths) const MonthSwitcher(),
+      if (_searching)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: TextField(
+            controller: _search,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Search name or amount',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: IconButton(
+                tooltip: 'Close search',
+                icon: const Icon(Icons.close),
+                onPressed: _closeSearch,
+              ),
+              filled: true,
+              fillColor: theme.colorScheme.surfaceContainerLowest,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        )
+      else
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: Row(
           children: <Widget>[
+            ActionChip(
+              avatar: const Icon(Icons.search, size: 18),
+              label: const Text('Search'),
+              onPressed: () => setState(() => _searching = true),
+            ),
+            const SizedBox(width: 8),
             FilterChip(
               label: const Text('All months'),
               selected: _allMonths,
@@ -145,7 +270,9 @@ class _EntriesPageState extends State<EntriesPage> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Text(
-          _totalLine(entries),
+          query.isEmpty
+              ? _totalLine(entries)
+              : '${entries.length} found in all months',
           style: theme.textTheme.titleSmall?.copyWith(
             color: _totalColor(context),
             fontFeatures: tabularFigures,
@@ -161,7 +288,9 @@ class _EntriesPageState extends State<EntriesPage> {
       final nothingAtAll = source.isEmpty;
       children.add(EmptyState(
         icon: Icons.edit_note,
-        message: nothingAtAll
+        message: query.isNotEmpty
+            ? 'Nothing matches "$query".'
+            : nothingAtAll
             ? (_allMonths
                 ? 'Nothing recorded yet.'
                 : 'Nothing recorded for this month yet.')
@@ -191,16 +320,29 @@ class _EntriesPageState extends State<EntriesPage> {
             child: Text(_dayHeader(e.date), style: headerStyle),
           ));
         }
-        day.add(EntryTile(entry: e, onTap: () => _openDetail(e)));
+        day.add(EntryTile(
+          entry: e,
+          onTap: () => _openDetail(e),
+          onLongPress: () => _entryActions(e),
+        ));
       }
       endDay();
     }
 
     return ColoredBox(
       color: groupedPageColor(context),
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 96),
-        children: children,
+      child: PinnedMonthBar(
+        color: groupedPageColor(context),
+        showBar: !_allMonths && !_searching,
+        child: TabScroll(
+          tab: 1,
+          builder: (scroll) => ListView(
+            controller: scroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.only(bottom: 96),
+            children: children,
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../domain/dates.dart';
 import '../domain/models.dart';
@@ -10,6 +11,7 @@ import 'theme.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/photo_section.dart';
+import 'entry_actions.dart';
 
 /// The short "confirm payment" screen behind the Pay buttons on bills and
 /// loans: the amount is already filled in, you add a photo and confirm.
@@ -115,8 +117,9 @@ class _ConfirmPaymentPageState extends State<ConfirmPaymentPage> {
         ? built
         : built.copyWith(accountId: _accountId);
     setState(() => _saving = true);
+    final int id;
     try {
-      await state.saveEntry(
+      id = await state.saveEntry(
         entry,
         photoChange:
             _photoPath == null ? PhotoChange.keep : PhotoChange.replace,
@@ -129,11 +132,11 @@ class _ConfirmPaymentPageState extends State<ConfirmPaymentPage> {
       return;
     }
     if (!mounted) return;
+    HapticFeedback.lightImpact();
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    messenger.showSnackBar(SnackBar(
-      content: Text('${widget.doneVerb} ${formatPeso(amount)}'),
-    ));
+    showSavedWithUndo(context, messenger, state,
+        '${widget.doneVerb} ${formatPeso(amount)}', id);
   }
 
   /// "From" (or "Into" for money coming in): Cash or one of your accounts.

@@ -974,3 +974,50 @@ details, a debt's page, Accounts, Books, New book and Set due days. iPhone
 gets the same gap above its home bar. Screens that already had a bottom
 bar or their own SafeArea (Confirm payment, Import, PIN, lock, camera)
 are unchanged.
+
+## 46. v1.26 Quality of life
+
+- **Month bar always visible** (Dashboard, Entries, Monthly):
+  `PinnedMonthBar` puts `MonthSwitcher` above the page's list in a Stack,
+  so the list scrolls under it; a NotificationListener turns on a thin
+  shadow once anything has slid under. Entries hides the bar on "All
+  months" and while searching. `MonthSwitcher` (52 px): arrows, a swipe
+  left or right on the bar (velocity over 250), tap the month for the
+  month picker, and "Back to Dec" when another month is showing. The
+  inline Owed › Loans month switcher uses the same widget.
+- **Month picker** (`showMonthPicker`): a year with its twelve months in a
+  4×3 grid. `AppState.monthsWithEntries` greys out months with no entries;
+  this month has an outline; the selected month is filled.
+  `AppState.showMonth` jumps there.
+- **Tap the tab again to go to the top**: `tabReselect` (a ChangeNotifier
+  in widgets/tab_scroll.dart) is fired by the tab bar; each tab's list is
+  built through `TabScroll(tab:)`, which owns its ScrollController and
+  animates to 0 (jumps under reduce motion).
+- **Small Add button**: the shell listens for UserScrollNotifications;
+  scrolling down sets `isExtended: false` on the Monthly and Owed Add
+  buttons, scrolling up (or reaching the top, or switching tabs) brings
+  the label back.
+- **Undo** (`showUndo` in widgets/dialogs.dart, 5 seconds, closed by hand
+  as newer Flutter keeps action snack bars open):
+  - Delete (entry page, or long-press › Delete) no longer asks first:
+    `deleteEntryWithUndo` deletes with `keepPhoto: true`, Undo calls
+    `restoreEntry` (inserts the same row and id back), and once Undo is
+    gone `dropPhoto` deletes the photo file if no entry uses it.
+  - Pay, Set aside and Received: `saveEntry` now returns the entry's id;
+    Confirm payment shows "Paid ₱3,000" with Undo, which removes that
+    entry (`deleteEntriesById`).
+- **Search in Entries** (domain/search.dart, `entryMatches`): looks through
+  every month; matches every typed word against the title, note, type and
+  account, or an amount ("289", "₱2,140", "289.50"; whole pesos match as
+  you type). The search field replaces the filter chips.
+- **Long-press an entry**: Edit, Copy as new (QuickAddPage `copyOf`: same
+  type, amount, note, bill or loan, account, dated today, no photo; only
+  for kinds you can add by hand) and Delete (with Undo).
+- **Compare to last month** in the Spending chart's Months view: everyday
+  spending this month so far against last month by the same date
+  (`monthToDate`), and the last full month against the one before.
+  Dashboard tiles stay as they were.
+- **Vibration**: a light tap on Pay, Received, Set aside, Save and Delete,
+  and a selection click when the month changes.
+- **Salary row**: the Received chip is a small outlined pill and the
+  amount line stays on one line.

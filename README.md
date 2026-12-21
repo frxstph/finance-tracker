@@ -145,6 +145,12 @@ Done in v1.25: Entries and Monthly in clean grouped cards, with a
 parallax header that slides away as you scroll (v1.25.1: on every
 summary screen).
 
+Done in v1.26: month bar always visible (swipe, pick any month, Back to
+this month), tap a tab to go to the top, Undo after Delete / Pay /
+Received, search in Entries, long-press an entry to Edit / Copy / Delete,
+last-month comparison in the Spending chart, and a light vibration on
+saves.
+
 **Next:** your ideas.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of

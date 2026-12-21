@@ -9,7 +9,6 @@ import '../domain/summary.dart';
 import '../domain/weeks.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
-import 'widgets/month_switcher.dart';
 import 'home_shell.dart';
 import 'money_page.dart';
 import 'owed_page.dart';
@@ -21,6 +20,8 @@ import 'widgets/info_card.dart';
 import 'widgets/spending_card.dart';
 import 'widgets/stat_card.dart';
 import 'widgets/parallax_header.dart';
+import 'widgets/pinned_month_bar.dart';
+import 'widgets/tab_scroll.dart';
 
 /// Home screen. "Today" shows the selected month as recorded; "Plan ahead"
 /// shows where cash and net position land if every expected income arrives
@@ -45,14 +46,17 @@ class _DashboardPageState extends State<DashboardPage> {
     final theme = Theme.of(context);
     final forecast = _forecast ? state.forecast : null;
 
-    return ListView(
+    return PinnedMonthBar(
+      child: TabScroll(
+        tab: 0,
+        builder: (scroll) => ListView(
+      controller: scroll,
       padding: const EdgeInsets.only(bottom: 96),
       children: <Widget>[
         ParallaxHeader(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const MonthSwitcher(),
               Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
@@ -135,6 +139,8 @@ class _DashboardPageState extends State<DashboardPage> {
           const _NowCards(),
         ],
       ],
+        ),
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/app_prefs.dart';
 import '../domain/accounts.dart';
@@ -22,6 +23,7 @@ class QuickAddPage extends StatefulWidget {
   const QuickAddPage({
     super.key,
     this.existing,
+    this.copyOf,
     this.initialType,
     this.initialBillId,
     this.initialLoanId,
@@ -31,6 +33,10 @@ class QuickAddPage extends StatefulWidget {
 
   /// When set, the form edits this entry.
   final Entry? existing;
+
+  /// When set, a new entry starts with this one's details, dated today
+  /// (long-press › Copy as new). Its photo is not copied.
+  final Entry? copyOf;
   final EntryType? initialType;
   final int? initialBillId;
   final int? initialLoanId;
@@ -86,6 +92,19 @@ class _QuickAddPageState extends State<QuickAddPage> {
         _amount.text = centavosToInput(e.usdAmount!);
       }
       if (isValidDateKey(e.date)) _date = parseDateKey(e.date);
+    } else if (widget.copyOf != null) {
+      final c = widget.copyOf!;
+      _type = c.type;
+      _amount.text = centavosToInput(c.amount);
+      _note.text = c.note;
+      _billId = c.billId;
+      _loanId = c.loanId;
+      _incomeId = c.incomeId;
+      _accountId = c.accountId;
+      if (c.usdAmount != null) {
+        _usd = true;
+        _amount.text = centavosToInput(c.usdAmount!);
+      }
     } else {
       _type = widget.initialType ?? EntryType.daily;
       _billId = widget.initialBillId;
@@ -277,6 +296,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
       return;
     }
     if (!mounted) return;
+    HapticFeedback.lightImpact();
     Navigator.of(context).pop();
   }
 

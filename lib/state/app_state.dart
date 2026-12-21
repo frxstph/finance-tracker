@@ -561,6 +561,15 @@ class AppState extends ChangeNotifier {
   void showNextMonth() => _setMonth(addMonths(_month, 1));
   void showThisMonth() => _setMonth(startOfMonth(DateTime.now()));
 
+  /// Jumps to month [m] (the month picker).
+  void showMonth(DateTime m) => _setMonth(m);
+
+  /// Months ("yyyy-MM") that have at least one entry, for the month picker.
+  Set<String> get monthsWithEntries => <String>{
+        for (final e in _entries)
+          if (e.date.length >= 7) monthKeyOfDate(e.date),
+      };
+
   void _setMonth(DateTime m) {
     _month = startOfMonth(m);
     _recompute();
@@ -570,7 +579,7 @@ class AppState extends ChangeNotifier {
 
   /// Inserts or updates [entry]. When [photoChange] is replace, the image at
   /// [newPhotoPath] is copied into receipts first.
-  Future<void> saveEntry(
+  Future<int> saveEntry(
     Entry entry, {
     PhotoChange photoChange = PhotoChange.keep,
     String? newPhotoPath,
@@ -603,11 +612,13 @@ class AppState extends ChangeNotifier {
       debtId: entry.debtId,
     );
 
+    int id;
     try {
       if (toSave.id == null) {
-        await _repo.insertEntry(toSave);
+        id = await _repo.insertEntry(toSave);
       } else {
         await _repo.updateEntry(toSave);
+        id = toSave.id!;
       }
     } catch (_) {
       await _photos.delete(imported);
@@ -619,14 +630,30 @@ class AppState extends ChangeNotifier {
       await _photos.delete(oldPhoto);
     }
     await _reloadEntries();
+    return id;
   }
 
-  Future<void> deleteEntry(Entry entry) async {
+  /// Removes [entry]. With [keepPhoto], its photo file stays so Undo can
+  /// bring the entry back whole; call [dropPhoto] once Undo is gone.
+  Future<void> deleteEntry(Entry entry, {bool keepPhoto = false}) async {
     final id = entry.id;
     if (id == null) return;
     await _repo.deleteEntry(id);
-    await _photos.delete(entry.photo);
+    if (!keepPhoto) await _photos.delete(entry.photo);
     await _reloadEntries();
+  }
+
+  /// Undo a delete: puts [entry] back with its old id and photo.
+  Future<void> restoreEntry(Entry entry) async {
+    await _repo.insertEntry(entry);
+    await _reloadEntries();
+  }
+
+  /// Deletes a photo file kept for Undo, once Undo is no longer offered.
+  Future<void> dropPhoto(String? photo) async {
+    if (photo == null) return;
+    if (_entries.any((e) => e.photo == photo)) return;
+    await _photos.delete(photo);
   }
 
   /// Adds several new entries at once ("Choose photos"), each with its

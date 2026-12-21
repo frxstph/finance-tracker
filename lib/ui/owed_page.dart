@@ -15,6 +15,7 @@ import 'widgets/dialogs.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/month_switcher.dart';
 import 'widgets/parallax_header.dart';
+import 'widgets/tab_scroll.dart';
 
 /// Which side of Owed is showing, so the Add button knows what to add.
 final ValueNotifier<bool> owedShowsToMe = ValueNotifier<bool>(false);
@@ -30,7 +31,10 @@ class OwedPage extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: owedShowsToMe,
       builder: (context, toMe, _) {
-        return ListView(
+        return TabScroll(
+          tab: 3,
+          builder: (scroll) => ListView(
+          controller: scroll,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: <Widget>[
             ParallaxHeader(child: Padding(
@@ -48,6 +52,7 @@ class OwedPage extends StatelessWidget {
             const SizedBox(height: 12),
             if (toMe) const _OwedToMe() else const _IOwe(),
           ],
+        ),
         );
       },
     );

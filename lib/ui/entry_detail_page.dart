@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import 'quick_add_page.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
+import 'entry_actions.dart';
 
 /// Shows one entry with its photo full width, plus edit and delete.
 class EntryDetailPage extends StatelessWidget {
@@ -24,27 +25,11 @@ class EntryDetailPage extends StatelessWidget {
     );
   }
 
+  /// Deletes at once, closes the page and offers Undo on the page below.
   Future<void> _delete(BuildContext context, Entry entry) async {
-    final state = AppScope.read(context);
-    final ok = await confirm(
-      context,
-      title: 'Delete this entry?',
-      message: entry.hasPhoto
-          ? 'The entry and its photo will be removed.'
-          : 'The entry will be removed.',
-      confirmLabel: 'Delete',
-      destructive: true,
-    );
-    if (!ok || !context.mounted) return;
-    try {
-      await state.deleteEntry(entry);
-    } catch (e) {
-      if (!context.mounted) return;
-      showMessage(context, 'Could not delete: $e');
-      return;
-    }
-    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
+    await deleteEntryWithUndo(context, entry, messenger: messenger);
   }
 
   @override
