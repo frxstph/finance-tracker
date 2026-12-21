@@ -1040,3 +1040,45 @@ are unchanged.
   a soft ring grows and fades (800 ms) on the root overlay, so it keeps
   playing after the page closes. Ignores taps; skipped under reduce
   motion.
+
+## 48. v1.27 Playful premium look
+
+From the "Playful premium" mockup (ideas from the Claude app, Clucky and
+Keeby; see the playful-premium-mobile-ui notes). The middle Scan button
+is unchanged.
+
+- **Fonts, bundled** (fonts/, OFL): Outfit 600–800 for titles and big
+  numbers (`displayFont`, via the text theme's display/headline/titleLarge
+  styles), Inter 400–700 for everything else (`bodyFont`). Neither Outfit
+  nor Inter-Latin has ₱, so every style falls back to `InterExt` (Inter
+  Latin Extended), which does. Converted from @fontsource woff2 with
+  fontTools.
+- **Colours** (`appColorScheme`): warm ivory page #F6F4EF, white cards
+  (surfaceContainerLowest/Low/Container) with a 1 px #E6E1D8 border
+  (outlineVariant), ink #1F1E1B, muted #6B665C, one green #1F6B45 with
+  tint #E3EEE6. No surface tint anywhere. A warm dark scheme to match.
+- **Components** (`buildTheme`): cards radius 20 with a border and no
+  elevation; stadium buttons; filled white inputs radius 14; pill chips;
+  ivory sheets and dialogs; floating dark snack bars with a mint action;
+  app bar on the page colour with no scroll tint; white tab bar with a
+  thin top line (home_shell); Scan keeps its green circle, now with a
+  soft green glow. GroupCard uses the same border instead of a shadow,
+  and grouped pages sit on the page colour.
+- **Dark Safe to spend card** (Dashboard `_SafeToSpendCard`): near-black
+  hero card, "SAFE TO SPEND" label and payday countdown, the amount in
+  Outfit 800 (red-ish when short, amber when nothing spare), a status
+  chip (Bills covered / Hold off spending / Nothing spare), the sentence,
+  and "See how ›". Tapping anywhere opens the same explanation.
+- **Add entry** (QuickAddPage): the amount is shown big ("How much?") and
+  typed on `KeycapPad`: 1–9, ".", "0", "00", + − × and ⌫ (hold to clear),
+  keys that press down 4 px and click. Sums still work ("= ₱605" shows
+  under). For a daily or one-time spend dated today, "Safe to spend after
+  this" shows the new amount a day, or how far short it would leave you
+  (`safeAfterSpending` in calc.dart). Types are tiles (TypeSelector), three
+  to a row, with a check badge. Save is a big green "✓ Save ₱X" at the
+  bottom; the pad hides while the phone keyboard is up for the note.
+- **Monthly**: Pay / Set aside buttons are near-black; paid rows show a
+  tilted green PAID (or SAVED) stamp (`PaidStamp`), which drops in with a
+  bounce when a row is paid while on screen (`StampSwitcher`).
+- **Tab pop**: the selected tab icon (`PopIcon`) pops 0.82 → 1.14 → 1 as
+  Material's pill grows behind it. Still under reduce motion.

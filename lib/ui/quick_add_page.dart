@@ -11,12 +11,15 @@ import '../domain/money.dart';
 import '../domain/receipt_match.dart';
 import '../domain/receipt_parser.dart';
 import '../state/app_state.dart';
+import 'theme.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/photo_section.dart';
 import 'widgets/picker_field.dart';
 import 'widgets/type_selector.dart';
 import 'widgets/save_pulse.dart';
+import 'widgets/keycap_pad.dart';
+import '../domain/calc.dart';
 
 /// Full-screen add/edit form. Defaults to a daily spend dated today, so a
 /// plain daily spend is: tap Add, type the amount, tap Save.
@@ -314,32 +317,20 @@ class _QuickAddPageState extends State<QuickAddPage> {
                 : _type == EntryType.loanPayment
                 ? 'Pay a loan'
                 : 'Add entry'),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: const Text('Save'),
-            ),
-          ),
-        ],
       ),
-      body: SafeArea(top: false, child: ListView(
+      // v1.27: big amount on top, keycap pad and Save at the bottom. The
+      // pad hides while the phone keyboard is up (typing a note).
+      body: SafeArea(top: false, child: Column(
+        children: <Widget>[
+          Expanded(
+            child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           if (widget.scan != null) ...<Widget>[
             _ScanNote(guess: widget.scan!.guess, match: widget.scan!.match),
             const SizedBox(height: 16),
           ],
-          AmountField(
-            controller: _amount,
-            autofocus: _focusAmount,
-            errorText: _amountError,
-            prefix: _usd && _accountIsUsd(state) ? '\$ ' : '₱ ',
-            textInputAction: TextInputAction.done,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _save(),
-          ),
+          _amountDisplay(state),
           ..._usdLine(state),
           const SizedBox(height: 16),
           TypeSelector(
@@ -401,7 +392,129 @@ class _QuickAddPageState extends State<QuickAddPage> {
             onTap: _pickDate,
           ),
         ],
+            ),
+          ),
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            KeycapPad(
+              controller: _amount,
+              onChanged: () => setState(() => _amountError = null),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: const Icon(Icons.check_rounded),
+                label: Text(
+                  _saveLabel(state),
+                  style: const TextStyle(
+                    fontFamily: displayFont,
+                    fontFamilyFallback: fontFallback,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       )),
+    );
+  }
+
+  String get _currency => _usd && _accountIsUsd(AppScope.read(context)) ? '\$' : '₱';
+
+  /// "Save ₱2,895" once a valid amount is typed, else "Save".
+  String _saveLabel(AppState state) {
+    final v = parseCentavos(_amount.text);
+    if (v == null || v == 0) return 'Save';
+    return _currency == '₱' ? 'Save ${formatPeso(v)}' : 'Save \$${centavosToInput(v)}';
+  }
+
+  /// The amount as typed, big; "= ₱605" under a sum; what Safe to spend
+  /// becomes after a daily or one-time spend; and any error.
+  Widget _amountDisplay(AppState state) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final raw = _amount.text.replaceAll('-', '−').replaceAll('*', '×');
+    final value = parseCentavos(_amount.text);
+    final isSum = isAmountExpression(_amount.text);
+    final empty = raw.isEmpty;
+    final lines = <Widget>[];
+    if (isSum && value != null) {
+      lines.add(Text(
+        '= ${_currency == '₱' ? formatPeso(value) : '\$${centavosToInput(value)}'}',
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+          fontFeatures: tabularFigures,
+        ),
+      ));
+    }
+    final spending =
+        _type == EntryType.daily || _type == EntryType.oneTime;
+    final isToday = DateUtils.isSameDay(_date, DateTime.now());
+    if (spending && !_isEditing && isToday && _currency == '₱' &&
+        value != null && value > 0) {
+      final s = state.safeToSpendNow;
+      final after = safeAfterSpending(s, value);
+      final good = after.short == 0 && after.perDay > 0;
+      lines.add(Text.rich(
+        TextSpan(children: <InlineSpan>[
+          const TextSpan(text: 'Safe to spend after this: '),
+          TextSpan(
+            text: after.short > 0
+                ? '${formatPeso(after.short ~/ 100 * 100)} short'
+                : '${formatPeso(after.perDay ~/ 100 * 100)} a day',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: after.short > 0
+                  ? debtColor(context)
+                  : good && after.perDay >= s.perDay ~/ 2
+                      ? incomeColor(context)
+                      : billsColor(context),
+            ),
+          ),
+        ]),
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyMedium
+            ?.copyWith(color: scheme.onSurfaceVariant),
+      ));
+    }
+    if (_amountError != null) {
+      lines.add(Text(
+        _amountError!,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyMedium?.copyWith(color: scheme.error),
+      ));
+    }
+    return Semantics(
+      label: 'Amount',
+      value: empty ? 'empty' : '$_currency$raw',
+      child: Column(
+        children: <Widget>[
+          Text(
+            'How much?',
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '$_currency${empty ? '0' : raw}',
+              maxLines: 1,
+              style: theme.textTheme.displayMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                fontFeatures: tabularFigures,
+                color: empty ? scheme.outline : scheme.onSurface,
+              ),
+            ),
+          ),
+          for (final l in lines) ...<Widget>[const SizedBox(height: 4), l],
+        ],
+      ),
     );
   }
 

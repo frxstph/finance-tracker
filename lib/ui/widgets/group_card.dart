@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Page colour behind grouped cards (Entries, Monthly). A soft tint, so
 /// the white cards stand out without heavy shadows.
 Color groupedPageColor(BuildContext context) =>
-    Theme.of(context).colorScheme.surfaceContainerLow;
+    Theme.of(context).colorScheme.surface;
 
 /// Rows (ListTiles) in one rounded card with thin lines between them.
 /// Light mode: a white card on a very light, wide shadow. Dark mode: a
@@ -23,7 +23,6 @@ class GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       if (i > 0) {
@@ -40,27 +39,13 @@ class GroupCard extends StatelessWidget {
     return Padding(
       padding: margin,
       child: DecoratedBox(
+        // v1.27: a thin border instead of a shadow, like the cards.
         decoration: BoxDecoration(
           borderRadius: _radius,
-          boxShadow: dark
-              ? null
-              : <BoxShadow>[
-                  BoxShadow(
-                    color: const Color(0xFF0F3D26).withValues(alpha: 0.04),
-                    blurRadius: 2,
-                    offset: const Offset(0, 1),
-                  ),
-                  BoxShadow(
-                    color: const Color(0xFF0F3D26).withValues(alpha: 0.06),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: Material(
-          color: dark
-              ? scheme.surfaceContainerHigh
-              : scheme.surfaceContainerLowest,
+          color: scheme.surfaceContainerLowest,
           borderRadius: _radius,
           clipBehavior: Clip.antiAlias,
           child: Padding(

@@ -24,6 +24,7 @@ import 'settings_page.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/group_card.dart';
 import 'widgets/name_amount_dialog.dart';
+import 'widgets/pop_icon.dart';
 import 'widgets/tab_scroll.dart';
 
 /// Bottom navigation: Dashboard, Entries, a raised Scan button in the
@@ -448,18 +449,23 @@ class _HomeShellState extends State<HomeShell> {
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: <Widget>[
-          NavigationBar(
+          // v1.27: white bar with a thin line on top instead of a tint.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: scheme.outlineVariant)),
+            ),
+            child: NavigationBar(
             selectedIndex: _navIndex,
             onDestinationSelected: _onNav,
             destinations: const <NavigationDestination>[
               NavigationDestination(
                 icon: Icon(Icons.dashboard_outlined),
-                selectedIcon: Icon(Icons.dashboard),
+                selectedIcon: PopIcon(Icons.dashboard),
                 label: 'Dashboard',
               ),
               NavigationDestination(
                 icon: Icon(Icons.list_alt_outlined),
-                selectedIcon: Icon(Icons.list_alt),
+                selectedIcon: PopIcon(Icons.list_alt),
                 label: 'Entries',
               ),
               // Room for the raised Scan circle drawn on top.
@@ -470,15 +476,16 @@ class _HomeShellState extends State<HomeShell> {
               ),
               NavigationDestination(
                 icon: Icon(Icons.event_repeat_outlined),
-                selectedIcon: Icon(Icons.event_repeat),
+                selectedIcon: PopIcon(Icons.event_repeat),
                 label: 'Monthly',
               ),
               NavigationDestination(
                 icon: Icon(Icons.account_balance_outlined),
-                selectedIcon: Icon(Icons.account_balance),
+                selectedIcon: PopIcon(Icons.account_balance),
                 label: 'Owed',
               ),
             ],
+          ),
           ),
           Positioned(
             top: -18,
@@ -492,11 +499,11 @@ class _HomeShellState extends State<HomeShell> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(color: scheme.surface, width: 5),
-                  boxShadow: const <BoxShadow>[
+                  boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: Color(0x40000000),
-                      blurRadius: 8,
-                      offset: Offset(0, 3),
+                      color: scheme.primary.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),

@@ -154,6 +154,11 @@ saves.
 Done in v1.26.1: the Coin pal app icon, "Delete this entry?" is back
 (with Undo after), and a soft pulse with the vibration when you save.
 
+Done in v1.27: the playful premium look: warm ivory and white cards,
+Outfit and Inter fonts, a dark Safe to spend card, keycap number pad
+with "Safe to spend after this", tile type picker, PAID stamps and
+popping tab icons.
+
 **Next:** your ideas.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of

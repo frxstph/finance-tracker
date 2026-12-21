@@ -341,41 +341,123 @@ class _SafeToSpendCard extends StatelessWidget {
           : 'Until $_payday, with all bills covered.';
     }
     final countdown = _countdown;
-    return InfoCard(
-      icon: short ? Icons.front_hand_outlined : Icons.savings_outlined,
-      iconColor: color,
-      title: 'Safe to spend',
-      trailing: countdown == null
-          ? null
-          : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(Icons.event_outlined,
-                      size: 14, color: theme.colorScheme.onPrimaryContainer),
-                  const SizedBox(width: 4),
-                  Text(
-                    countdown,
+    // v1.27: a dark hero card, the one most important number on the page.
+    final dark = theme.brightness == Brightness.dark;
+    const ink = Color(0xFF1F1E1B);
+    const soft = Color(0xFFD8D3C8);
+    const mint = Color(0xFFA8E6C1);
+    final Color numberColor = short
+        ? const Color(0xFFFF9A8F)
+        : nothing
+            ? const Color(0xFFFFC27A)
+            : Colors.white;
+    final String chip = short
+        ? 'Hold off spending'
+        : nothing
+            ? 'Nothing spare'
+            : 'Bills covered';
+    final Color chipBg = short
+        ? const Color(0xFFFFD6D1)
+        : nothing
+            ? const Color(0xFFFFE3BF)
+            : mint;
+    final Color chipFg = short
+        ? const Color(0xFF7A1B12)
+        : nothing
+            ? const Color(0xFF5C3300)
+            : const Color(0xFF0F3D26);
+    final bigStyle = theme.textTheme.displaySmall?.copyWith(
+      fontSize: 50,
+      fontWeight: FontWeight.w800,
+      height: 1.05,
+      color: numberColor,
+      fontFeatures: tabularFigures,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Material(
+        color: dark ? const Color(0xFF2B2A26) : ink,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _explain(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        'SAFE TO SPEND',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: soft,
+                          letterSpacing: 1.1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (countdown != null)
+                      Text(
+                        countdown,
+                        style: theme.textTheme.labelMedium
+                            ?.copyWith(color: soft),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (!short && !nothing)
+                  Text.rich(
+                    TextSpan(children: <InlineSpan>[
+                      TextSpan(text: formatPeso(perDay), style: bigStyle),
+                      TextSpan(
+                        text: ' a day',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: soft),
+                      ),
+                    ]),
+                  )
+                else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(headline, style: bigStyle),
+                  ),
+                const SizedBox(height: 12),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: chipBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    chip,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w600,
+                      color: chipFg,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  sentence,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: soft),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: mint),
+                    onPressed: () => _explain(context),
+                    child: const Text('See how ›'),
+                  ),
+                ),
+              ],
             ),
-      headline: headline,
-      headlineColor: color,
-      body: sentence,
-      onTap: () => _explain(context),
-      actions: <InfoCardAction>[
-        InfoCardAction('See how', () => _explain(context)),
-      ],
+          ),
+        ),
+      ),
     );
   }
 }

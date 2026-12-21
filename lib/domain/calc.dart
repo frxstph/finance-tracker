@@ -476,3 +476,12 @@ SafeToSpend safeToSpend({
     lowestLastDay: lowLast,
   );
 }
+
+/// What Safe to spend becomes after spending [amount] now (v1.27, shown on
+/// Add entry while you type): the new amount a day until payday, or how
+/// far short it would leave you.
+({int perDay, int short}) safeAfterSpending(SafeToSpend s, int amount) {
+  final left = s.budget - amount;
+  if (left < 0) return (perDay: 0, short: -left);
+  return (perDay: left ~/ s.days, short: 0);
+}

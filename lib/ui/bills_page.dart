@@ -14,6 +14,7 @@ import 'widgets/group_card.dart';
 import 'widgets/name_amount_dialog.dart';
 import 'widgets/pinned_month_bar.dart';
 import 'widgets/tab_scroll.dart';
+import 'widgets/paid_stamp.dart';
 
 enum _BillAction { edit, toSavings, toBills, archive, unarchive, delete }
 
@@ -416,13 +417,21 @@ class _BillTile extends StatelessWidget {
     if (!bill.active || st == null || st.due == 0) {
       trailingState = const SizedBox.shrink();
     } else if (st.left == 0) {
-      trailingState = Chip(
-        avatar: Icon(Icons.check, size: 16, color: incomeColor(context)),
-        label: Text(bill.savings ? 'Set aside' : 'Paid'),
-        visualDensity: VisualDensity.compact,
+      trailingState = Padding(
+        key: const ValueKey<String>('done'),
+        padding: const EdgeInsets.only(right: 4),
+        child: PaidStamp(label: bill.savings ? 'SAVED' : 'PAID'),
       );
     } else {
-      trailingState = FilledButton.tonal(
+      // v1.27: dark Pay buttons; green is kept for "done".
+      trailingState = FilledButton(
+        key: const ValueKey<String>('pay'),
+        style: FilledButton.styleFrom(
+          backgroundColor: theme.colorScheme.onSurface,
+          foregroundColor: theme.colorScheme.surface,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+        ),
         onPressed: () => _pay(context),
         child: Text(bill.savings ? 'Set aside' : 'Pay'),
       );
@@ -445,7 +454,7 @@ class _BillTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          trailingState,
+          StampSwitcher(child: trailingState),
           PopupMenuButton<_BillAction>(
             tooltip: 'More',
             onSelected: (a) => _onAction(context, a),
