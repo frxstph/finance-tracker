@@ -1043,9 +1043,8 @@ are unchanged.
 
 ## 48. v1.27 Playful premium look
 
-From the "Playful premium" mockup (ideas from the Claude app, Clucky and
-Keeby; see the playful-premium-mobile-ui notes). The middle Scan button
-is unchanged.
+From the "Playful premium" mockup (calm, premium surfaces with tactile,
+playful touches). The middle Scan button is unchanged.
 
 - **Fonts, bundled** (fonts/, OFL): Outfit 600–800 for titles and big
   numbers (`displayFont`, via the text theme's display/headline/titleLarge
