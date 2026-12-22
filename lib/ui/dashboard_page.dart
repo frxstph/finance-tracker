@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../domain/models.dart';
-import '../domain/money.dart';
 import '../domain/calc.dart';
 import '../domain/dates.dart';
 import '../domain/summary.dart';

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
-import '../../domain/money.dart';
 import '../../domain/spending.dart';
 import '../../state/app_state.dart';
 import '../theme.dart';

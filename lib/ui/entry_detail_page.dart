@@ -7,7 +7,6 @@ import '../domain/money.dart';
 import '../state/app_state.dart';
 import 'quick_add_page.dart';
 import 'theme.dart';
-import 'widgets/dialogs.dart';
 import 'entry_actions.dart';
 
 /// Shows one entry with its photo full width, plus edit and delete.

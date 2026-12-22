@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../domain/dates.dart';
 import '../domain/models.dart';
-import '../domain/money.dart';
 import '../domain/paid_off.dart';
 import '../domain/summary.dart';
 import '../state/app_state.dart';
