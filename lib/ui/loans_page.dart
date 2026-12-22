@@ -16,6 +16,7 @@ import 'widgets/dialogs.dart';
 import 'widgets/empty_state.dart';
 import 'widgets/month_switcher.dart';
 import 'widgets/photo_viewer.dart';
+import 'privacy.dart';
 
 enum _LoanAction { edit, delete }
 
@@ -119,7 +120,7 @@ class _PaidOffSection extends StatelessWidget {
         title: Text('Paid off · ${split.paidOff.length}',
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600)),
-        subtitle: Text('${formatPeso(split.paidOffTotal)} paid in full',
+        subtitle: Text('${peso(split.paidOffTotal)} paid in full',
             style: small),
         children: <Widget>[
           for (final p in split.paidOff)
@@ -134,7 +135,7 @@ class _PaidOffSection extends StatelessWidget {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(formatPeso(p.paid),
+                  Text(peso(p.paid),
                       style: theme.textTheme.bodyLarge
                           ?.copyWith(fontFeatures: tabularFigures)),
                   const SizedBox(width: 4),
@@ -197,7 +198,7 @@ class _PaidOffLoanPage extends StatelessWidget {
               title: Text(dayLabel(parseDateKey(e.date))),
               subtitle: e.note.trim().isEmpty ? null : Text(e.note.trim()),
               trailing: Text(
-                formatPeso(e.amount),
+                peso(e.amount),
                 style: theme.textTheme.bodyLarge
                     ?.copyWith(fontFeatures: tabularFigures),
               ),
@@ -306,7 +307,7 @@ class _LoanCard extends StatelessWidget {
       pillText = 'Paid off';
       pillColor = green;
     } else if (due > 0) {
-      pillText = 'Due this month · ${formatPeso(due)}';
+      pillText = 'Due this month · ${peso(due)}';
       pillColor = billsColor(context);
     } else if (monthsBetween(loan.startMonth, month) < 0) {
       pillText = 'Starts ${shortMonthLabel(loan.startMonth)}';
@@ -374,7 +375,7 @@ class _LoanCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            formatPeso(balance),
+                            peso(balance),
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w600,
                               fontFeatures: tabularFigures,
@@ -388,7 +389,7 @@ class _LoanCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
-                        child: Text('left of ${formatPeso(loan.principal)}',
+                        child: Text('left of ${peso(loan.principal)}',
                             style: small),
                       ),
                     ],
@@ -406,13 +407,13 @@ class _LoanCard extends StatelessWidget {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          '${formatPeso(paid)} paid · ${_countText()}',
+                          '${peso(paid)} paid · ${_countText()}',
                           style: small,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       if (loan.plan == LoanPlan.monthly)
-                        Text('${formatPeso(loan.installment)} / month',
+                        Text('${peso(loan.installment)} / month',
                             style: small),
                     ],
                   ),

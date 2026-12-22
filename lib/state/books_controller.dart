@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -5,6 +7,7 @@ import '../data/app_prefs.dart';
 import '../data/backup.dart';
 import '../data/books.dart';
 import '../data/db.dart';
+import '../data/device_bridge.dart';
 import '../data/lock_store.dart';
 import '../data/photos.dart';
 import '../data/repository.dart';
@@ -16,7 +19,63 @@ import 'lock_controller.dart';
 /// Profiles ("books"): separate sets of everything. Keeps the open book's
 /// database, AppState and widget/reminder sync, and swaps them on switch.
 class BooksController extends ChangeNotifier {
-  BooksController(this._store, {required this.lock, required this.prefs});
+  BooksController(this._store, {required this.lock, required this.prefs}) {
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(weeklyBackup()));
+  }
+
+  // ignore: unused_field
+  late final AppLifecycleListener _lifecycle;
+
+  /// True right after a new book is made: the home screen opens the
+  /// 3-step setup once.
+  bool _pendingSetup = false;
+
+  /// Takes the "show setup" flag (true once after creating a book).
+  bool takePendingSetup() {
+    final v = _pendingSetup;
+    _pendingSetup = false;
+    return v;
+  }
+
+  bool _backingUp = false;
+
+  /// Saves a backup of the open book to Download › Finance backups when the
+  /// last one is a week old (or there is none), keeping the newest four.
+  /// Runs when the app opens or comes back to the front.
+  Future<void> weeklyBackup() async {
+    final state = _state;
+    if (!prefs.autoBackup || state == null || !state.loaded || _backingUp) {
+      return;
+    }
+    final book = active;
+    final last = prefs.backupAt(book.id);
+    final now = DateTime.now();
+    if (last != null && now.difference(last) < const Duration(days: 7)) return;
+    if (state.allEntries.isEmpty && state.bills.isEmpty && state.incomes.isEmpty) {
+      return;
+    }
+    _backingUp = true;
+    try {
+      final file = await state.makeBackupFile();
+      final prefix = 'finance-${backupSlug(book.name)}-';
+      final day = '${now.year.toString().padLeft(4, '0')}-'
+          '${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}';
+      final ok = await DeviceBridge.saveBackup(
+        path: file.path,
+        name: '$prefix$day.zip',
+        prefix: prefix,
+      );
+      try {
+        await file.delete();
+      } catch (_) {}
+      if (ok) await prefs.markBackup(book.id, now);
+    } catch (_) {
+      // Try again next time the app opens.
+    } finally {
+      _backingUp = false;
+    }
+  }
 
   final BookStore _store;
   final LockController lock;
@@ -63,6 +122,7 @@ class BooksController extends ChangeNotifier {
     // Load after the new app is showing; close the old book once its
     // screens are gone.
     await state.load();
+    unawaited(weeklyBackup());
     if (oldDb != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -109,6 +169,7 @@ class BooksController extends ChangeNotifier {
     }
     _store.books = <Book>[..._store.books, book];
     await _store.save();
+    _pendingSetup = true;
     await _open(book);
     return book;
   }
@@ -178,4 +239,14 @@ class BooksScope extends InheritedNotifier<BooksController> {
     assert(scope != null, 'No BooksScope above this widget');
     return scope!.notifier!;
   }
+}
+
+/// "Personal" → "personal", "Sari-sari Store" → "sari-sari-store": safe in a
+/// file name.
+String backupSlug(String name) {
+  final s = name
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  return s.isEmpty ? 'books' : s;
 }

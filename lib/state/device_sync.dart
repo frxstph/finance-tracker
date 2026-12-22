@@ -12,7 +12,7 @@ import 'app_state.dart';
 import 'lock_controller.dart';
 
 /// Keeps the phone's side up to date: the home screen widget and the
-/// scheduled due date reminders. Runs a second after anything changes, and
+/// scheduled reminders (due dates, payday nudge, night check-in). Runs a second after anything changes, and
 /// whenever the app comes back to the front (the date may have changed).
 class DeviceSync {
   DeviceSync({required this.state, required this.lock, required this.prefs}) {
@@ -44,12 +44,18 @@ class DeviceSync {
       _lastWidget = w;
       await DeviceBridge.updateWidget(widget);
     }
-    final reminders = prefs.reminders
-        ? <Reminder>[
-            ...buildReminders(state.upcomingDues, DateTime.now()),
-            ...await _budgetReminder(),
-          ]
-        : const <Reminder>[];
+    final now = DateTime.now();
+    final reminders = <Reminder>[
+      if (prefs.reminders) ...<Reminder>[
+        ...buildReminders(state.upcomingDues, now),
+        ...await _budgetReminder(),
+      ],
+      if (prefs.paydayNudge)
+        ...paydayReminders(state.incomes, state.allEntries, now),
+      if (prefs.checkIn)
+        ...checkInReminders(state.allEntries, now,
+            minutes: prefs.checkInMinutes),
+    ];
     final list = <Map<String, Object?>>[
       for (final r in reminders)
         <String, Object?>{
@@ -57,6 +63,9 @@ class DeviceSync {
           'at': r.at.millisecondsSinceEpoch,
           'title': r.title,
           'body': r.body,
+          if (r.action != null) 'action': r.action,
+          if (r.button != null) 'button': r.button,
+          if (r.buttonAction != null) 'buttonAction': r.buttonAction,
         },
     ];
     final rj = jsonEncode(list);

@@ -8,11 +8,13 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Due date reminders. The app sends the full list ({id, at, title, body});
+// Reminders (due dates, payday nudge, night check-in). The app sends the
+// full list ({id, at, title, body, action?, button?, buttonAction?});
 // it's saved so the alarms can be set again after a restart.
 object Reminders {
     private const val PREFS = "finance_reminders"
@@ -30,6 +32,9 @@ object Reminders {
             o.put("at", at)
             o.put("title", item["title"] as? String ?: "")
             o.put("body", item["body"] as? String ?: "")
+            o.put("action", item["action"] as? String ?: "")
+            o.put("button", item["button"] as? String ?: "")
+            o.put("buttonAction", item["buttonAction"] as? String ?: "")
             arr.put(o)
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -70,6 +75,9 @@ object Reminders {
             .putExtra("id", o.optInt("id"))
             .putExtra("title", o.optString("title"))
             .putExtra("body", o.optString("body"))
+            .putExtra("action", o.optString("action"))
+            .putExtra("button", o.optString("button"))
+            .putExtra("buttonAction", o.optString("buttonAction"))
         return PendingIntent.getBroadcast(
             context,
             o.optInt("id"),
@@ -86,24 +94,41 @@ class ReminderReceiver : BroadcastReceiver() {
             nm.createNotificationChannel(
                 NotificationChannel(
                     Reminders.CHANNEL,
-                    "Due date reminders",
+                    "Reminders",
                     NotificationManager.IMPORTANCE_DEFAULT
                 )
             )
         }
-        val open = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            0,
-            open,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        // Tapping opens the app, straight to an action when the reminder
+        // has one (the check-in opens Add entry).
+        val action = intent.getStringExtra("action") ?: ""
+        val contentIntent = if (action.isNotEmpty()) {
+            Launch.pending(context, action)
+        } else {
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
         val body = intent.getStringExtra("body") ?: ""
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(context, Reminders.CHANNEL)
         } else {
             Notification.Builder(context)
+        }
+        val button = intent.getStringExtra("button") ?: ""
+        val buttonAction = intent.getStringExtra("buttonAction") ?: ""
+        if (button.isNotEmpty() && buttonAction.isNotEmpty() && Build.VERSION.SDK_INT >= 23) {
+            builder.addAction(
+                Notification.Action.Builder(
+                    null as Icon?,
+                    button,
+                    Launch.pending(context, buttonAction)
+                ).build()
+            )
         }
         val notification = builder
             .setSmallIcon(R.drawable.ic_stat_coin)

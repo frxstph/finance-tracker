@@ -11,11 +11,12 @@ import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
-// Home screen widget (dark glass with soft circles): Safe to spend
+// Home screen widget (near-black card, v1.28): Safe to spend
 // ("₱650" + "a day"), the date it's from,
 // the payday countdown and the next bill due. The app writes the data
 // (MainActivity "updateWidget"); the countdown is worked out here so it
 // stays right between app opens. Narrow widgets (2×2) get a compact layout.
+// The green button on it opens the scan camera straight away.
 class SafeToSpendWidget : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
@@ -72,11 +73,11 @@ class SafeToSpendWidget : AppWidgetProvider() {
                 prefs.getString("title", null) ?: "Safe to spend"
             )
             val big = prefs.getString("big", null)
-            // Light shades that read on the dark glass.
+            // White when all is well, as in the app; warm shades for warnings.
             val color = when (prefs.getString("tone", "green")) {
-                "red" -> 0xFFFFB4AB.toInt()
-                "orange" -> 0xFFFFC58A.toInt()
-                else -> 0xFFA6F2C9.toInt()
+                "red" -> 0xFFFF9A8F.toInt()
+                "orange" -> 0xFFFFC27A.toInt()
+                else -> 0xFFFFFFFF.toInt()
             }
             if (big == null) {
                 views.setTextViewText(R.id.widget_big, "Open the app")
@@ -113,6 +114,7 @@ class SafeToSpendWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
+            views.setOnClickPendingIntent(R.id.widget_scan, Launch.pending(context, "scan"))
             return views
         }
 

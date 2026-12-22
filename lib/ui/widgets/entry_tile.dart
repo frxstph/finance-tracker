@@ -4,6 +4,7 @@ import '../../domain/models.dart';
 import '../../domain/money.dart';
 import '../../state/app_state.dart';
 import '../theme.dart';
+import '../privacy.dart';
 
 /// One entry row: type icon, title, amount, camera icon when it has a photo.
 class EntryTile extends StatelessWidget {
@@ -26,8 +27,8 @@ class EntryTile extends StatelessWidget {
     final theme = Theme.of(context);
     final isIncome = entry.type.isMoneyIn;
     final amountText = isIncome && !entry.type.isTransfer
-        ? '+${formatPeso(entry.amount)}'
-        : formatPeso(entry.amount);
+        ? '+${peso(entry.amount)}'
+        : peso(entry.amount);
     // "Daily · GCash" when the money wasn't Cash; transfers name both
     // accounts in the title already.
     final where = entry.accountId == null || entry.type.isTransfer

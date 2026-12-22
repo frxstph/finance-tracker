@@ -22,6 +22,7 @@ import 'widgets/stat_card.dart';
 import 'widgets/parallax_header.dart';
 import 'widgets/pinned_month_bar.dart';
 import 'widgets/tab_scroll.dart';
+import 'privacy.dart';
 
 /// Home screen. "Today" shows the selected month as recorded; "Plan ahead"
 /// shows where cash and net position land if every expected income arrives
@@ -239,17 +240,17 @@ class _SafeToSpendCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                line('Cash now', formatPeso(s.cashNow),
+                line('Cash now', peso(s.cashNow),
                     color: balanceColor(dialogContext, s.cashNow)),
                 line('Due before payday', signedPeso(-s.dueBeforePayday),
                     color: flowColor(dialogContext, -s.dueBeforePayday)),
                 const Divider(),
-                line('Left before payday', formatPeso(s.free),
+                line('Left before payday', peso(s.free),
                     color: balanceColor(dialogContext, s.free)),
                 if (laterIsLower) ...<Widget>[
                   line(
                     'Lowest later (${s.lowestFirstDay}–${s.lowestLastDay} $mon)',
-                    formatPeso(s.lowestAhead),
+                    peso(s.lowestAhead),
                     color: balanceColor(dialogContext, s.lowestAhead),
                   ),
                   Text(
@@ -260,13 +261,13 @@ class _SafeToSpendCard extends StatelessWidget {
                 ],
                 const Divider(),
                 if (s.short)
-                  line('Short by', formatPeso(-s.budget),
+                  line('Short by', peso(-s.budget),
                       color: debtColor(dialogContext), bold: true)
                 else ...<Widget>[
-                  line('You can spend', formatPeso(s.budget), bold: true),
+                  line('You can spend', peso(s.budget), bold: true),
                   line('Each day for ${s.days} '
                       '${s.days == 1 ? 'day' : 'days'}',
-                      formatPeso(s.perDay),
+                      peso(s.perDay),
                       color: s.perDay > 0 ? incomeColor(dialogContext) : null,
                       bold: true),
                 ],
@@ -328,14 +329,14 @@ class _SafeToSpendCard extends StatelessWidget {
     final String headline;
     final String sentence;
     if (short) {
-      headline = '${formatPeso(-s.budget ~/ 100 * 100)} short';
+      headline = '${peso(-s.budget ~/ 100 * 100)} short';
       sentence = 'Hold off spending. You’ll run short $_where, even if '
           'every bill is paid on time.';
     } else if (nothing) {
       headline = 'Nothing spare';
       sentence = 'Everything you have is needed until $_payday.';
     } else {
-      headline = '${formatPeso(perDay)} a day';
+      headline = '${peso(perDay)} a day';
       sentence = s.keptForLater > 0
           ? 'Until $_payday. Bills after payday are already covered.'
           : 'Until $_payday, with all bills covered.';
@@ -408,15 +409,27 @@ class _SafeToSpendCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 if (!short && !nothing)
-                  Text.rich(
-                    TextSpan(children: <InlineSpan>[
-                      TextSpan(text: formatPeso(perDay), style: bigStyle),
-                      TextSpan(
-                        text: ' a day',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(color: soft),
-                      ),
-                    ]),
+                  // The number glides to its new value after a spend.
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: perDay.toDouble()),
+                    duration: MediaQuery.disableAnimationsOf(context) ||
+                            amountsHidden.value
+                        ? Duration.zero
+                        : const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, v, _) => Text.rich(
+                      TextSpan(children: <InlineSpan>[
+                        TextSpan(
+                          text: peso(v.round() ~/ 100 * 100),
+                          style: bigStyle,
+                        ),
+                        TextSpan(
+                          text: ' a day',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(color: soft),
+                        ),
+                      ]),
+                    ),
                   )
                 else
                   FittedBox(
@@ -519,7 +532,7 @@ class _NowCards extends StatelessWidget {
       StatCard(
         label: 'Cash on hand',
         icon: Icons.account_balance_wallet_outlined,
-        value: formatPeso(s.cash),
+        value: peso(s.cash),
         valueColor: _signColor(context, s.cash),
         detail: accountCount > 1 ? 'In $accountCount accounts ›' : 'Tap to see and count',
         onTap: () => showMoneyPage(context),
@@ -527,7 +540,7 @@ class _NowCards extends StatelessWidget {
       StatCard(
         label: 'Still owed',
         icon: Icons.account_balance_outlined,
-        value: formatPeso(s.stillOwed),
+        value: peso(s.stillOwed),
         valueColor: s.stillOwed > 0 ? debtColor(context) : null,
         detail: state.iOwePeople > 0 ? 'Loans and people ›' : 'All loans ›',
         onTap: () {
@@ -538,7 +551,7 @@ class _NowCards extends StatelessWidget {
       StatCard(
         label: 'Left to pay',
         icon: Icons.receipt_long_outlined,
-        value: formatPeso(s.leftToPayAmount),
+        value: peso(s.leftToPayAmount),
         valueColor: s.leftToPayAmount > 0 ? billsColor(context) : null,
         detail: '$leftDetail ›',
         onTap: () => _showLeftToPay(context),
@@ -546,7 +559,7 @@ class _NowCards extends StatelessWidget {
       StatCard(
         label: 'Net position',
         icon: Icons.balance_outlined,
-        value: formatPeso(s.netPosition),
+        value: peso(s.netPosition),
         valueColor: _signColor(context, s.netPosition),
         detail: 'After loans and bills ›',
         onTap: () => Navigator.of(context).push(
@@ -592,7 +605,7 @@ class _LeftToPaySheet extends StatelessWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(formatPeso(amount),
+              Text(peso(amount),
                   style: theme.textTheme.bodyLarge?.copyWith(
                       fontWeight: FontWeight.w600,
                       fontFeatures: tabularFigures)),
@@ -625,7 +638,7 @@ class _LeftToPaySheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
               child: Text(
-                formatPeso(s.leftToPayAmount),
+                peso(s.leftToPayAmount),
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: s.leftToPayAmount > 0 ? billsColor(context) : null,
@@ -737,7 +750,7 @@ class MonthPage extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      formatPeso(s.netPosition),
+                      peso(s.netPosition),
                       maxLines: 1,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -747,11 +760,11 @@ class MonthPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  line('Cash on hand', formatPeso(s.cash), null),
-                  line('Bills and savings left', '−${formatPeso(s.billsLeftAmount)}',
+                  line('Cash on hand', peso(s.cash), null),
+                  line('Bills and savings left', '−${peso(s.billsLeftAmount)}',
                       s.billsLeftAmount > 0 ? billsColor(context) : null),
                   line('Still owed (loans and people)',
-                      '−${formatPeso(s.stillOwed)}',
+                      '−${peso(s.stillOwed)}',
                       s.stillOwed > 0 ? debtColor(context) : null),
                   const SizedBox(height: 6),
                   Text('What you’d have if every bill and debt were paid '
@@ -782,28 +795,28 @@ class _ForecastCards extends StatelessWidget {
       StatCard(
         label: 'Month-end cash',
         icon: Icons.account_balance_wallet_outlined,
-        value: formatPeso(f.endCash),
+        value: peso(f.endCash),
         valueColor: _signColor(context, f.endCash),
         detail: 'After all bills',
       ),
       StatCard(
         label: 'Loans left',
         icon: Icons.account_balance_outlined,
-        value: formatPeso(f.owedAfter),
+        value: peso(f.owedAfter),
         valueColor: f.owedAfter > 0 ? debtColor(context) : null,
         detail: 'After this month',
       ),
       StatCard(
         label: 'Pay to come',
         icon: Icons.arrow_downward,
-        value: formatPeso(f.incomeToCome),
+        value: peso(f.incomeToCome),
         valueColor: f.incomeToCome > 0 ? incomeColor(context) : null,
         detail: 'This month',
       ),
       StatCard(
         label: 'Net position',
         icon: Icons.balance_outlined,
-        value: formatPeso(f.netPosition),
+        value: peso(f.netPosition),
         valueColor: _signColor(context, f.netPosition),
         detail: 'Cash minus loans',
       ),
@@ -832,7 +845,7 @@ class _ForecastSteps extends StatelessWidget {
         dense: true,
         title: Text(label, style: strong ? bold : null),
         trailing: Text(
-          balance ? formatPeso(amount) : signedPeso(amount),
+          balance ? peso(amount) : signedPeso(amount),
           style: (strong ? bold : style)?.copyWith(
             color: balance
                 ? balanceColor(context, amount)
@@ -918,7 +931,7 @@ class _WeekBlocksCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Short by ${formatPeso(-s.endCash)} on days '
+                'Short by ${peso(-s.endCash)} on days '
                 '${s.firstDay}–${s.lastDay}. Move a payment later or keep '
                 'cash aside.',
                 style: theme.textTheme.bodyMedium?.copyWith(color: red),
@@ -978,7 +991,7 @@ class _WeekBlocksCard extends StatelessWidget {
               ),
             ),
             Text(
-              formatPeso(b.endCash),
+              peso(b.endCash),
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 fontFeatures: tabularFigures,
@@ -1045,11 +1058,11 @@ class _BudgetCard extends StatelessWidget {
     if (b.over) {
       line = 'Daily and one-time spending is past this month’s budget.';
     } else if (b.daysLeft > 0) {
-      line = '${formatPeso(b.spent)} spent · ${b.daysLeft} '
+      line = '${peso(b.spent)} spent · ${b.daysLeft} '
           '${b.daysLeft == 1 ? 'day' : 'days'} left · about '
-          '${formatPeso(b.perDay)} a day';
+          '${peso(b.perDay)} a day';
     } else {
-      line = '${formatPeso(b.spent)} spent';
+      line = '${peso(b.spent)} spent';
     }
     return Card(
       child: InkWell(
@@ -1070,14 +1083,14 @@ class _BudgetCard extends StatelessWidget {
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w600)),
                   ),
-                  Text('${formatPeso(b.budget)} a month',
+                  Text('${peso(b.budget)} a month',
                       style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                 ],
               ),
               const SizedBox(height: 8),
               Text.rich(
                 TextSpan(
-                  text: formatPeso(b.over ? b.overBy : b.left),
+                  text: peso(b.over ? b.overBy : b.left),
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: color,
@@ -1134,7 +1147,7 @@ class _OwedToSavingsCardState extends State<_OwedToSavingsCard> {
     return InfoCard(
       icon: Icons.savings_outlined,
       iconColor: theme.colorScheme.primary,
-      title: 'You owe Savings ${formatPeso(total)}',
+      title: 'You owe Savings ${peso(total)}',
       body: funds.length == 1
           ? 'Taken from ${fund.name}. Put it back when you can.'
           : 'Taken from ${funds.length} savings. Put it back when you can.',

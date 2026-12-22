@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/app_prefs.dart';
+import '../data/device_bridge.dart';
 import '../data/receipt_reader.dart';
 import '../domain/receipt_match.dart';
 import '../state/app_state.dart';
@@ -20,7 +22,11 @@ import 'owed_page.dart';
 import 'quick_add_page.dart';
 import 'scan_camera_page.dart';
 import 'theme.dart';
+import 'privacy.dart';
 import 'settings_page.dart';
+import 'setup_page.dart';
+import 'widgets/celebration.dart';
+import 'widgets/count_cash_dialog.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/group_card.dart';
 import 'widgets/name_amount_dialog.dart';
@@ -39,16 +45,148 @@ class HomeShell extends StatefulWidget {
     context.findAncestorStateOfType<_HomeShellState>()?._show(index);
   }
 
+  /// Opens the Scan sheet (camera, photos or type it).
+  static void openScan(BuildContext context) {
+    context.findAncestorStateOfType<_HomeShellState>()?._openScan();
+  }
+
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell>
+    with SingleTickerProviderStateMixin {
   int _index = 0;
 
+  /// Tabs fade and slide up a little as they come in.
+  late final AnimationController _tabIn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+  late final Animation<double> _tabFade =
+      CurvedAnimation(parent: _tabIn, curve: Curves.easeOut);
+  late final Animation<Offset> _tabSlide = Tween<Offset>(
+    begin: const Offset(0, 0.015),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _tabIn, curve: Curves.easeOutCubic));
+
+  late final AppLifecycleListener _lifecycle;
+  AppState? _state;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _checkLaunch);
+    DeviceBridge.setLaunchListener(_checkLaunch);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkLaunch();
+      _maybeSetup();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_state == null) {
+      _state = AppScope.read(context);
+      _state!.celebration.addListener(_celebrate);
+    }
+  }
+
+  @override
+  void dispose() {
+    _state?.celebration.removeListener(_celebrate);
+    DeviceBridge.setLaunchListener(null);
+    _lifecycle.dispose();
+    _tabIn.dispose();
+    super.dispose();
+  }
+
   void _show(int index) {
-    if (index < 0 || index > 3) return;
+    if (index < 0 || index > 3 || index == _index) return;
     setState(() => _index = index);
+    _playTabIn();
+  }
+
+  void _playTabIn() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _tabIn.forward(from: 0.35);
+  }
+
+  /// A paid-off loan or debt: Coin pal cheers once the payment screen has
+  /// closed.
+  void _celebrate() {
+    final c = _state?.celebration.value;
+    if (c == null) return;
+    _state!.celebration.value = null;
+    Future<void>.delayed(const Duration(milliseconds: 450), () {
+      if (mounted) showCelebration(context, c);
+    });
+  }
+
+  /// Opened from the Scan widget, an app icon shortcut or a notification:
+  /// go straight there (after the PIN, when the app is locked).
+  Future<void> _checkLaunch() async {
+    final action = await DeviceBridge.takeLaunch();
+    if (action == null || !mounted) return;
+    final lock = LockScope.read(context);
+    if (lock.locked) {
+      void waitForUnlock() {
+        if (lock.locked) return;
+        lock.removeListener(waitForUnlock);
+        if (mounted) _runLaunch(action);
+      }
+
+      lock.addListener(waitForUnlock);
+      return;
+    }
+    _runLaunch(action);
+  }
+
+  void _runLaunch(String action) {
+    switch (action) {
+      case 'scan':
+        _openScanCamera();
+      case 'add':
+        _openQuickAdd();
+      case 'count':
+        showCountCashDialog(context);
+      case 'monthly':
+        _show(2);
+    }
+  }
+
+  /// A new book opens the 3-step setup once; so does a first start with
+  /// nothing in it yet.
+  Future<void> _maybeSetup() async {
+    final books = BooksScope.read(context);
+    final prefs = PrefsScope.read(context);
+    final state = AppScope.read(context);
+    var show = books.takePendingSetup();
+    if (!show && !prefs.setupSeen) {
+      if (!state.loaded) {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        if (!mounted) return;
+      }
+      show = state.loaded &&
+          state.allEntries.isEmpty &&
+          state.incomes.isEmpty &&
+          state.bills.isEmpty &&
+          state.loans.isEmpty;
+      if (!show) await prefs.markSetupSeen();
+    }
+    if (!show || !mounted) return;
+    await prefs.markSetupSeen();
+    if (!mounted) return;
+    await showSetupPage(context);
+  }
+
+  /// The eye: hide or show amounts on every screen.
+  void _toggleHidden() {
+    amountsHidden.value = !amountsHidden.value;
+    AppScope.read(context).refreshView();
+    setState(() {});
   }
 
   static const List<String> _titles = <String>[
@@ -109,7 +247,15 @@ class _HomeShellState extends State<HomeShell> {
 
   List<Widget> _actions() {
     if (_index != 0) return const <Widget>[];
+    final hidden = amountsHidden.value;
     return <Widget>[
+      IconButton(
+        tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+        isSelected: hidden,
+        icon: const Icon(Icons.visibility_outlined),
+        selectedIcon: const Icon(Icons.visibility_off_outlined),
+        onPressed: _toggleHidden,
+      ),
       IconButton(
         tooltip: 'Calculator',
         icon: const Icon(Icons.calculate_outlined),
@@ -405,6 +551,7 @@ class _HomeShellState extends State<HomeShell> {
       _index = tab;
       _fabSmall = false;
     });
+    _playTabIn();
   }
 
   /// The Add button shrinks to a round + while you scroll down, so it
@@ -434,14 +581,20 @@ class _HomeShellState extends State<HomeShell> {
       ),
       body: NotificationListener<UserScrollNotification>(
         onNotification: _onUserScroll,
-        child: IndexedStack(
-          index: _index,
-          children: const <Widget>[
-            DashboardPage(),
-            EntriesPage(),
-            BillsPage(),
-            OwedPage(),
-          ],
+        child: FadeTransition(
+          opacity: _tabFade,
+          child: SlideTransition(
+            position: _tabSlide,
+            child: IndexedStack(
+              index: _index,
+              children: const <Widget>[
+                DashboardPage(),
+                EntriesPage(),
+                BillsPage(),
+                OwedPage(),
+              ],
+            ),
+          ),
         ),
       ),
       floatingActionButton: _addButton(),

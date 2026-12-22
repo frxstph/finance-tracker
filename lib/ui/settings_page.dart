@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/app_prefs.dart';
 import '../data/backup.dart';
@@ -157,29 +158,77 @@ class _SettingsPageState extends State<SettingsPage> {
     await lock.setBiometrics(on);
   }
 
-  Future<void> _toggleReminders(bool on) async {
-    final prefs = PrefsScope.of(context);
-    if (!on) {
-      await prefs.setReminders(false);
-      return;
-    }
+  /// Asks for notification permission when needed. False (with a note)
+  /// when they stay off.
+  Future<bool> _notificationsOk() async {
     var allowed = await DeviceBridge.notificationsAllowed();
     if (!allowed) {
       final asked = await DeviceBridge.askNotifications();
       if (asked) await DeviceBridge.waitForResume();
       allowed = await DeviceBridge.notificationsAllowed();
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     if (!allowed) {
       showMessage(
         context,
         'Notifications are off for this app. Turn them on in your phone’s '
         'settings, then try again.',
       );
+    }
+    return allowed;
+  }
+
+  Future<void> _toggleReminders(bool on) async {
+    final prefs = PrefsScope.read(context);
+    if (!on) {
+      await prefs.setReminders(false);
       return;
     }
+    if (!await _notificationsOk()) return;
     await prefs.setReminders(true);
     if (mounted) showMessage(context, 'Reminders are on.');
+  }
+
+  Future<void> _togglePayday(bool on) async {
+    final prefs = PrefsScope.read(context);
+    if (on && !await _notificationsOk()) return;
+    await prefs.setPaydayNudge(on);
+  }
+
+  Future<void> _toggleCheckIn(bool on) async {
+    final prefs = PrefsScope.read(context);
+    if (on && !await _notificationsOk()) return;
+    await prefs.setCheckIn(on);
+  }
+
+  Future<void> _pickCheckInTime() async {
+    final prefs = PrefsScope.read(context);
+    final m = prefs.checkInMinutes;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
+    );
+    if (picked == null) return;
+    await prefs.setCheckInMinutes(picked.hour * 60 + picked.minute);
+  }
+
+  String _checkInTime(AppPrefs prefs) {
+    final m = prefs.checkInMinutes;
+    return DateFormat('h:mm a').format(DateTime(2000, 1, 1, m ~/ 60, m % 60));
+  }
+
+  Future<void> _toggleAutoBackup(bool on) async {
+    final books = BooksScope.read(context);
+    await PrefsScope.read(context).setAutoBackup(on);
+    if (on) await books.weeklyBackup();
+  }
+
+  String _backupLine(AppPrefs prefs) {
+    final at = prefs.backupAt(BooksScope.of(context).active.id);
+    if (!prefs.autoBackup) return 'Off';
+    if (at == null) return 'Once a week, when you open the app';
+    return 'Once a week · last one '
+        '${DateFormat('d MMM, h:mm a').format(at)}';
   }
 
   @override
@@ -229,6 +278,40 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ],
           const Divider(),
+          heading('Look'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: SegmentedButton<ThemeMode>(
+              segments: const <ButtonSegment<ThemeMode>>[
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.light,
+                  icon: Icon(Icons.light_mode_outlined),
+                  label: Text('Light'),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.dark,
+                  icon: Icon(Icons.dark_mode_outlined),
+                  label: Text('Dark'),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.system,
+                  icon: Icon(Icons.smartphone_outlined),
+                  label: Text('Phone'),
+                ),
+              ],
+              selected: <ThemeMode>{prefs.theme},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => prefs.setTheme(v.first),
+            ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.visibility_off_outlined),
+            title: const Text('Start with amounts hidden'),
+            subtitle: const Text('Tap the eye on Dashboard to show them'),
+            value: prefs.startHidden,
+            onChanged: prefs.setStartHidden,
+          ),
+          const Divider(),
           heading('Reminders'),
           SwitchListTile(
             secondary: const Icon(Icons.notifications_outlined),
@@ -240,6 +323,28 @@ class _SettingsPageState extends State<SettingsPage> {
             value: prefs.reminders,
             onChanged: _toggleReminders,
           ),
+          SwitchListTile(
+            secondary: const Icon(Icons.payments_outlined),
+            title: const Text('Payday nudge'),
+            subtitle: const Text('The morning your monthly income is due'),
+            value: prefs.paydayNudge,
+            onChanged: _togglePayday,
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.bedtime_outlined),
+            title: const Text('Night check-in'),
+            subtitle: Text('Every day at ${_checkInTime(prefs)}, if nothing '
+                'was added'),
+            value: prefs.checkIn,
+            onChanged: _toggleCheckIn,
+          ),
+          if (prefs.checkIn)
+            ListTile(
+              leading: const Icon(Icons.schedule),
+              title: const Text('Check-in time'),
+              subtitle: Text(_checkInTime(prefs)),
+              onTap: _pickCheckInTime,
+            ),
           const Divider(),
           heading('Money'),
           ListTile(
@@ -262,6 +367,15 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const Divider(),
           heading('Your data'),
+          SwitchListTile(
+            secondary: const Icon(Icons.cloud_done_outlined),
+            title: const Text('Weekly backup'),
+            subtitle: Text('${_backupLine(prefs)}\nSaved in Download › '
+                'Finance backups. Keeps the last 4.'),
+            isThreeLine: true,
+            value: prefs.autoBackup,
+            onChanged: _busy ? null : _toggleAutoBackup,
+          ),
           ListTile(
             leading: const Icon(Icons.upload_file_outlined),
             title: const Text('Export backup'),

@@ -8,6 +8,7 @@ import 'state/books_controller.dart';
 import 'state/lock_controller.dart';
 import 'ui/home_shell.dart';
 import 'ui/lock_screen.dart';
+import 'ui/privacy.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -17,6 +18,7 @@ Future<void> main() async {
     final lock = LockController(await LockStore.open());
     await lock.load();
     final prefs = await AppPrefs.open();
+    amountsHidden.value = prefs.startHidden;
     final books = BooksController(
       await BookStore.open(),
       lock: lock,
@@ -86,12 +88,15 @@ class FinanceApp extends StatelessWidget {
       controller: lock,
       child: AppScope(
         state: state,
-        child: MaterialApp(
+        // Rebuilt when Settings › Theme changes.
+        child: ListenableBuilder(
+          listenable: prefs,
+          builder: (context, _) => MaterialApp(
           title: 'Finance Tracker',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
-          themeMode: ThemeMode.system,
+          themeMode: prefs.theme,
           home: const HomeShell(),
           // The lock screen sits on top of every page while locked.
           builder: (context, child) => ListenableBuilder(
@@ -124,6 +129,7 @@ class FinanceApp extends StatelessWidget {
               );
             },
           ),
+        ),
         ),
       ),
       ),

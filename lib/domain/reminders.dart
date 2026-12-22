@@ -1,3 +1,5 @@
+import 'dates.dart';
+import 'models.dart';
 import 'money.dart';
 
 /// A bill or loan payment expected on [date].
@@ -18,14 +20,106 @@ class Reminder {
     required this.at,
     required this.title,
     required this.body,
+    this.action,
+    this.button,
+    this.buttonAction,
   });
 
-  /// Stable per day and kind: yyyymmdd × 10 + 1 (the evening before) or
-  /// + 2 (the morning of).
+  /// Stable per day and kind: yyyymmdd × 10 + 1 (the evening before),
+  /// + 2 (the morning of), + 3 (payday nudge) or + 4 (night check-in).
   final int id;
   final DateTime at;
   final String title;
   final String body;
+
+  /// What tapping it opens: "add", "monthly"… (null = the app as it was).
+  final String? action;
+
+  /// An optional button on the notification and what it opens.
+  final String? button;
+  final String? buttonAction;
+}
+
+int _dayId(DateTime d, int kind) =>
+    (d.year * 10000 + d.month * 100 + d.day) * 10 + kind;
+
+/// Payday nudges: at [hour] on the day each monthly income is due, for this
+/// month and the next, unless it was already marked received that month.
+/// Incomes due the same day share one notification. Tapping opens Monthly,
+/// where "Received" is.
+List<Reminder> paydayReminders(
+  List<IncomeSource> incomes,
+  List<Entry> entries,
+  DateTime now, {
+  int hour = 8,
+}) {
+  final received = <String>{
+    for (final e in entries)
+      if (e.type == EntryType.income && e.incomeId != null && e.date.length >= 7)
+        '${e.incomeId}:${e.date.substring(0, 7)}',
+  };
+  final byDay = <DateTime, List<IncomeSource>>{};
+  for (var m = 0; m < 2; m++) {
+    final first = DateTime(now.year, now.month + m);
+    final last = DateTime(first.year, first.month + 1, 0).day;
+    final month = monthKey(first);
+    for (final i in incomes) {
+      if (!i.active || i.id == null || i.amount <= 0) continue;
+      if (received.contains('${i.id}:$month')) continue;
+      final day = DateTime(first.year, first.month, i.day.clamp(1, last));
+      if (!DateTime(day.year, day.month, day.day, hour).isAfter(now)) continue;
+      byDay.putIfAbsent(day, () => <IncomeSource>[]).add(i);
+    }
+  }
+  final keys = byDay.keys.toList()..sort();
+  return <Reminder>[
+    for (final day in keys)
+      () {
+        final list = byDay[day]!;
+        final total = list.fold<int>(0, (s, i) => s + i.amount);
+        final names = list.length == 1
+            ? list.single.name
+            : '${list.sublist(0, list.length - 1).map((i) => i.name).join(', ')} '
+                'and ${list.last.name}';
+        return Reminder(
+          id: _dayId(day, 3),
+          at: DateTime(day.year, day.month, day.day, hour),
+          title: '$names came in?',
+          body: '${formatPeso(total)} is due today. Tap to mark it received.',
+          action: 'monthly',
+        );
+      }(),
+  ];
+}
+
+/// Night check-ins: at [minutes] after midnight on each of the next [days]
+/// days, skipping a day that already has a daily or one-time spend.
+List<Reminder> checkInReminders(
+  List<Entry> entries,
+  DateTime now, {
+  int minutes = 21 * 60,
+  int days = 7,
+}) {
+  final spentOn = <String>{
+    for (final e in entries)
+      if (e.type == EntryType.daily || e.type == EntryType.oneTime) e.date,
+  };
+  final out = <Reminder>[];
+  for (var d = 0; d < days; d++) {
+    final day = DateTime(now.year, now.month, now.day + d);
+    final at = DateTime(day.year, day.month, day.day, minutes ~/ 60, minutes % 60);
+    if (!at.isAfter(now) || spentOn.contains(dateKey(day))) continue;
+    out.add(Reminder(
+      id: _dayId(day, 4),
+      at: at,
+      title: 'Did you spend anything today?',
+      body: 'A quick add keeps Safe to spend right.',
+      action: 'add',
+      button: 'Add a spend',
+      buttonAction: 'add',
+    ));
+  }
+  return out;
 }
 
 /// "Meralco ₱2,350, Joint loan ₱4,462 and 2 more (₱9,100 in all)".

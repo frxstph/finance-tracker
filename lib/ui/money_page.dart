@@ -11,6 +11,7 @@ import 'money_sheets.dart';
 import 'theme.dart';
 import 'widgets/count_cash_dialog.dart';
 import 'widgets/parallax_header.dart';
+import 'privacy.dart';
 
 /// Opens "Your money".
 Future<void> showMoneyPage(BuildContext context) {
@@ -75,7 +76,7 @@ class MoneyPage extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      formatPeso(state.netWorth),
+                      peso(state.netWorth),
                       maxLines: 1,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -89,23 +90,23 @@ class MoneyPage extends StatelessWidget {
                     label: count == 1
                         ? 'Cash on hand'
                         : 'Cash on hand · $count accounts',
-                    value: formatPeso(total),
+                    value: peso(total),
                   ),
                   if (state.savingsTotal > 0)
                     _WorthLine(
                         label: 'Savings',
-                        value: formatPeso(state.savingsTotal)),
+                        value: peso(state.savingsTotal)),
                   if (state.owedToMe > 0)
                     _WorthLine(
                       label: 'Owed to you',
-                      value: '+${formatPeso(state.owedToMe)}',
+                      value: '+${peso(state.owedToMe)}',
                       color: incomeColor(context),
                     ),
                   if (state.loansOwed + state.iOwePeople > 0)
                     _WorthLine(
                       label: 'You owe',
                       value:
-                          '−${formatPeso(state.loansOwed + state.iOwePeople)}',
+                          '−${peso(state.loansOwed + state.iOwePeople)}',
                       color: debtColor(context),
                     ),
                 ],
@@ -155,7 +156,7 @@ class MoneyPage extends StatelessWidget {
                         Text('Savings', style: theme.textTheme.titleMedium),
                   ),
                   Text(
-                    formatPeso(state.savingsTotal),
+                    peso(state.savingsTotal),
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontFeatures: tabularFigures),
                   ),
@@ -170,7 +171,7 @@ class MoneyPage extends StatelessWidget {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text('${formatPeso(rate)} per \$1',
+                Text('${peso(rate)} per \$1',
                     style: theme.textTheme.bodyLarge
                         ?.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(width: 4),
@@ -331,11 +332,11 @@ class _AccountRow extends StatelessWidget {
       leading: _Letter(name),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: usd
-          ? Text('≈ ${formatPeso(balance)} at ${formatPeso(rate)}',
+          ? Text('≈ ${peso(balance)} at ${peso(rate)}',
               style: theme.textTheme.bodySmall)
           : null,
       trailing: Text(
-        usd ? formatUsd(toUsdCents(balance, rate)) : formatPeso(balance),
+        usd ? formatUsd(toUsdCents(balance, rate)) : peso(balance),
         style: style,
       ),
       onTap: () => _open(context),
@@ -395,12 +396,12 @@ class _FundRow extends StatelessWidget {
           ? Text(
               <String>[
                 if (fund.keptIn.trim().isNotEmpty) 'In ${fund.keptIn.trim()}',
-                if (f.owed > 0) 'You owe it ${formatPeso(f.owed)}',
+                if (f.owed > 0) 'You owe it ${peso(f.owed)}',
               ].join(' · '),
               style: theme.textTheme.bodySmall)
           : null,
       trailing: Text(
-        formatPeso(f.balance),
+        peso(f.balance),
         style: theme.textTheme.bodyLarge?.copyWith(
           fontWeight: FontWeight.w600,
           fontFeatures: tabularFigures,

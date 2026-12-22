@@ -1081,3 +1081,64 @@ playful touches). The middle Scan button is unchanged.
   bounce when a row is paid while on screen (`StampSwitcher`).
 - **Tab pop**: the selected tab icon (`PopIcon`) pops 0.82 → 1.14 → 1 as
   Material's pill grows behind it. Still under reduce motion.
+
+## 49. v1.28 Quality of life and polish
+
+**Launch actions.** A widget, app icon shortcut or notification opens the
+app with an intent extra `launch` = `scan` | `add` | `count` | `monthly`
+(`ci/android/Launch.kt`, one PendingIntent request code per action so
+extras never mix). `MainActivity` keeps it in `pendingLaunch` (only on a
+fresh `onCreate`, and on `onNewIntent`, which also calls `launch` on the
+channel). `HomeShell` asks with `takeLaunch` after its first frame, on
+resume and on `launch`; when the app is locked it waits for the unlock.
+
+**Widgets.** `ScanWidget` (green square with Coin pal; scan button only
+below 100 dp) opens the scan camera. The Safe to spend widget is now the
+near-black card from the app, with a green Scan button (`widget_scan`).
+
+**Shortcuts.** Dynamic shortcuts (API 25+) set in `MainActivity.onCreate`:
+Scan a receipt, Add a spend, Count my cash.
+
+**Hide amounts.** `lib/ui/privacy.dart`: `amountsHidden` (a ValueNotifier,
+started from `AppPrefs.startHidden`) and `peso()`, used instead of
+`formatPeso` on the screens you look at (Dashboard, Entries, Monthly, Owed,
+Loans, Your money, the chart). Forms always show real amounts. The eye
+calls `AppState.refreshView()` so every screen that reads AppScope redraws.
+
+**Recent and usual.** `lib/domain/recent.dart`: `recentSpends` (newest
+three daily / one-time spends with a note, one per note) for the "Again?"
+chips, and `usualAccount` (account on the newest entry of a type) as the
+default account on a new entry until you pick another.
+
+**Nudges.** `paydayReminders` (8 am on each monthly income's day, this month
+and next, unless received; id kind 3; tap opens Monthly) and
+`checkInReminders` (next 7 evenings at the chosen time, skipping days with
+a spend; id kind 4; tap and the "Add a spend" button open Add entry). Both
+go through the existing reminder list; `Reminders.kt` now carries
+`action`, `button` and `buttonAction`.
+
+**Weekly backup.** `BooksController.weeklyBackup()` runs when a book opens
+and on resume: if the last one for this book is 7+ days old, it builds the
+zip and `saveBackup` copies it with MediaStore into Download/Finance
+backups as `finance-<book>-yyyy-MM-dd.zip`, deleting older ones of that
+book past four (Android 10+, no permission). Time kept in `AppPrefs`.
+
+**Theme.** `AppPrefs.theme` (light / dark / system) drives `themeMode`;
+the MaterialApp sits in a ListenableBuilder on the prefs.
+
+**Coin pal and wins.** Mascot PNGs in `assets/mascot/`. `EmptyState` now
+shows Coin pal with a title and a dark button; `TipCard` is a one-time tip
+(closed tips kept in `AppPrefs`). `AppState.celebration` is set when a loan
+payment or a debt payment brings the balance to zero; `HomeShell` shows
+`showCelebration` (Coin pal "yay" with painted confetti) once the payment
+screen has closed.
+
+**Motion.** Safe to spend counts to its new value (TweenAnimationBuilder,
+700 ms); tabs fade and slide 1.5% up (220 ms); chart bars grow from the
+bottom (600 ms) and replay on range change. All skip under reduce motion.
+
+**New book setup.** `setup_page.dart`: three steps (money now per account,
+monthly income with day, monthly bills with day), each optional, Skip at
+the top. Done saves accounts, counts (as adjustments), incomes and bills
+(start date from `startDateForDueDay`). Opens once after creating a book,
+and on a first start with an empty book.

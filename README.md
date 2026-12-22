@@ -92,6 +92,9 @@ You can also start a build by hand from the Actions tab ("Run workflow").
   `finance-backup-YYYYMMDD-HHmm.zip` (your data as `data.json` plus all
   receipt photos) and opens the share sheet so you can save it to Drive,
   Files or anywhere else.
+- **Weekly backup:** on by default. Once a week, when you open the app, a
+  backup is saved to Download › Finance backups (the newest four are kept
+  for each book). Turn it off in Settings › Your data.
 - **Restore:** Settings → Restore backup, pick the zip. The app checks the
   whole file first, then asks before replacing everything on the phone. If
   anything goes wrong, your current data is left as it was.
@@ -159,15 +162,18 @@ Outfit and Inter fonts, a dark Safe to spend card, keycap number pad
 with "Safe to spend after this", tile type picker, PAID stamps and
 popping tab icons.
 
-**Next:**
+Done in v1.28: a Scan widget for the home screen (and a Scan button on
+the Safe to spend widget, now in the dark card look), app icon shortcuts
+(Scan a receipt, Add a spend, Count my cash), the eye to hide amounts,
+"Again?" chips for recent spends, your usual account picked for you,
+payday nudge, night check-in, Light / Dark / Phone theme, weekly backup to
+Download › Finance backups, Coin pal on empty screens and tips, a
+celebration when something is paid off, Safe to spend counting to its new
+value, smoother tab changes, growing chart bars and a 3-step setup for new
+books.
 
-- Quality of life and polish (mocked up): Scan home screen widget,
-  long-press shortcuts, Hide amounts, repeat a recent spend, remembered
-  account, payday nudge, night check-in, theme switch, weekly backup, Coin
-  pal on empty screens and wins, new book setup, counting numbers,
-  smoother tab changes, growing chart bars, widget in the new look.
-- Next big update: financial statements: Cash flow, Income statement
-  and Balance sheet.
+**Next big update:** financial statements: Cash flow, Income statement
+and Balance sheet.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
 it).

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../domain/dates.dart';
 import '../domain/models.dart';
@@ -17,6 +18,8 @@ import 'widgets/group_card.dart';
 import 'widgets/parallax_header.dart';
 import 'widgets/pinned_month_bar.dart';
 import 'widgets/tab_scroll.dart';
+import 'widgets/tip_card.dart';
+import 'privacy.dart';
 
 /// Which entries the list shows.
 enum EntryFilter {
@@ -95,7 +98,7 @@ class _EntriesPageState extends State<EntriesPage> {
             ListTile(
               title: Text(state.titleFor(e),
                   style: Theme.of(sheet).textTheme.titleMedium),
-              subtitle: Text('${formatPeso(e.amount)} · ${_dayHeader(e.date)}'),
+              subtitle: Text('${peso(e.amount)} · ${_dayHeader(e.date)}'),
             ),
             const Divider(height: 1),
             ListTile(
@@ -164,10 +167,10 @@ class _EntriesPageState extends State<EntriesPage> {
     if (_filter == EntryFilter.all || _filter == EntryFilter.adjustments) {
       final net = entries.fold<int>(0, (sum, e) => sum + signedAmount(e));
       final sign = net > 0 ? '+' : '';
-      return 'Net $sign${formatPeso(net)} · $count';
+      return 'Net $sign${peso(net)} · $count';
     }
     final total = entries.fold<int>(0, (sum, e) => sum + e.amount);
-    return 'Total ${formatPeso(total)} · $count';
+    return 'Total ${peso(total)} · $count';
   }
 
   Color? _totalColor(BuildContext context) {
@@ -286,18 +289,31 @@ class _EntriesPageState extends State<EntriesPage> {
       ),
     ];
 
+    if (state.loaded && entries.isNotEmpty && query.isEmpty) {
+      children.add(const TipCard(
+        id: 'entry_long_press',
+        text: 'Long-press an entry to copy it as a new one, edit it or '
+            'delete it.',
+      ));
+    }
+
     if (state.loaded && entries.isEmpty) {
       final nothingAtAll = source.isEmpty;
+      final mk = state.monthKeyValue;
+      final month = DateFormat('MMMM').format(
+          DateTime(int.parse(mk.substring(0, 4)), int.parse(mk.substring(5, 7))));
       children.add(EmptyState(
-        icon: Icons.edit_note,
+        title: query.isEmpty && nothingAtAll ? 'Nothing here yet' : null,
         message: query.isNotEmpty
             ? 'Nothing matches "$query".'
             : nothingAtAll
             ? (_allMonths
-                ? 'Nothing recorded yet.'
-                : 'Nothing recorded for this month yet.')
+                ? 'Your spends will show up here. Scan a receipt or add one '
+                    'by hand.'
+                : 'Your spends for $month will show up here. Scan a receipt '
+                    'or add one by hand.')
             : 'No ${_filter.label.toLowerCase()} entries here.',
-        actionLabel: 'Add an entry',
+        actionLabel: 'Add a spend',
         onAction: _openAdd,
       ));
     } else {

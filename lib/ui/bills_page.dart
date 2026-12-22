@@ -15,6 +15,7 @@ import 'widgets/name_amount_dialog.dart';
 import 'widgets/pinned_month_bar.dart';
 import 'widgets/tab_scroll.dart';
 import 'widgets/paid_stamp.dart';
+import 'privacy.dart';
 
 enum _BillAction { edit, toSavings, toBills, archive, unarchive, delete }
 
@@ -63,8 +64,8 @@ class BillsPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(side, 2, side, 4),
             child: Text(
               state.budget!.over
-                  ? '${formatPeso(state.budget!.overBy)} over this month'
-                  : '${formatPeso(state.budget!.left)} left this month',
+                  ? '${peso(state.budget!.overBy)} over this month'
+                  : '${peso(state.budget!.left)} left this month',
               style: noteStyle,
             ),
           ),
@@ -72,7 +73,7 @@ class BillsPage extends StatelessWidget {
             ListTile(
               title: const Text('Daily and one-time'),
               subtitle:
-                  Text('${formatPeso(state.everydayBudget ?? 0)} a month'),
+                  Text('${peso(state.everydayBudget ?? 0)} a month'),
               trailing: FilledButton.tonal(
                 onPressed: () => showBudgetSheet(context),
                 child: const Text('Edit'),
@@ -102,7 +103,7 @@ class BillsPage extends StatelessWidget {
               s.incomesLeft.isEmpty
                   ? 'All received this month'
                   : '${s.incomesLeft.length} still to come · '
-                      '${formatPeso(s.incomeLeftAmount)}',
+                      '${peso(s.incomeLeftAmount)}',
               style: noteStyle,
             ),
           ),
@@ -141,7 +142,7 @@ class BillsPage extends StatelessWidget {
               s.payBillsLeft.isEmpty
                   ? 'Nothing left to pay this month'
                   : '${s.payBillsLeft.length} to pay · '
-                      '${formatPeso(s.payBillsLeftAmount)}',
+                      '${peso(s.payBillsLeftAmount)}',
               style: noteStyle,
             ),
           ),
@@ -176,7 +177,7 @@ class BillsPage extends StatelessWidget {
               s.savingsLeft.isEmpty
                   ? 'All set aside this month'
                   : '${s.savingsLeft.length} to set aside · '
-                      '${formatPeso(s.savingsLeftAmount)}',
+                      '${peso(s.savingsLeftAmount)}',
               style: noteStyle,
             ),
           ),
@@ -293,7 +294,7 @@ class _IncomeTile extends StatelessWidget {
     return ListTile(
       title: Text(source.name),
       subtitle: Text(
-        '${formatPeso(source.amount)} · every ${ordinalDay(source.day)}',
+        '${peso(source.amount)} · every ${ordinalDay(source.day)}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodyMedium?.copyWith(
@@ -444,7 +445,7 @@ class _BillTile extends StatelessWidget {
       subtitle: bill.savings
           ? Text(
               '${_statusLine(st, month)}\n'
-              'Saved so far ${formatPeso(savedSoFar)}'
+              'Saved so far ${peso(savedSoFar)}'
               '${bill.keptIn.trim().isEmpty ? '' : ' · in ${bill.keptIn.trim()}'}',
               style: lineStyle,
             )

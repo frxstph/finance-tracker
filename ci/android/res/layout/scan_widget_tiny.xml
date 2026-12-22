@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scan widget at 1×1: just the scan button. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_scan_button"
+    android:clipToOutline="true">
+
+    <FrameLayout
+        android:id="@+id/scan_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Scan a receipt">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_ic_scan" />
+    </FrameLayout>
+</FrameLayout>

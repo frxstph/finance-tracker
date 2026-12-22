@@ -10,9 +10,9 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/receipt_match.dart';
 import '../domain/receipt_parser.dart';
+import '../domain/recent.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
-import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/photo_section.dart';
 import 'widgets/picker_field.dart';
@@ -64,6 +64,14 @@ class _QuickAddPageState extends State<QuickAddPage> {
 
   /// Where the money came from or went into; null = Cash.
   int? _accountId;
+
+  /// The account was picked for you (the one you used last for this type)
+  /// and you haven't changed it.
+  bool _accountAuto = false;
+  bool _usualDone = false;
+
+  /// The "Again?" chip you tapped, by note.
+  String? _againNote;
 
   /// Typing the amount in dollars (only for a dollar account).
   bool _usd = false;
@@ -132,9 +140,25 @@ class _QuickAddPageState extends State<QuickAddPage> {
     }
   }
 
+  /// New entries start from the account you used last for this type.
+  void _useUsualAccount(AppState state) {
+    final ids = <int>{for (final a in state.accounts) if (a.id != null) a.id!};
+    final id = usualAccount(state.allEntries, _type, ids);
+    _accountId = id;
+    _accountAuto = id != null;
+    // Amounts passed in (Pay, Scan) are pesos; the ₱ | \$ switch is there.
+    _usd = false;
+  }
+
+  bool get _isNew => widget.existing == null && widget.copyOf == null;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_usualDone) {
+      _usualDone = true;
+      if (_isNew) _useUsualAccount(AppScope.read(context));
+    }
     // A loan payment with no loan chosen yet: pick the loan when there is
     // only one left to pay, and fill in what's due.
     if (widget.existing == null &&
@@ -143,13 +167,6 @@ class _QuickAddPageState extends State<QuickAddPage> {
       _autoPickLoan(AppScope.read(context));
     }
   }
-
-  /// Opened with the amount already known (a Pay button) or editing: keep
-  /// the keyboard closed so the photo button is in view.
-  bool get _focusAmount =>
-      widget.existing == null &&
-      widget.initialAmount == null &&
-      (widget.scan == null || widget.scan!.guess.amount == null);
 
   bool get _amountIsAuto =>
       _amount.text.trim().isEmpty || _amount.text == _autoAmountText;
@@ -331,6 +348,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
             const SizedBox(height: 16),
           ],
           _amountDisplay(state),
+          ..._againChips(state),
           ..._usdLine(state),
           const SizedBox(height: 16),
           TypeSelector(
@@ -338,6 +356,9 @@ class _QuickAddPageState extends State<QuickAddPage> {
             onChanged: (t) => setState(() {
               _type = t;
               _pickError = null;
+              if (_isNew && (_accountAuto || _accountId == null)) {
+                _useUsualAccount(state);
+              }
               if (t == EntryType.loanPayment && _loanId == null) {
                 _autoPickLoan(state);
               } else if (t == EntryType.loanPayment) {
@@ -518,6 +539,61 @@ class _QuickAddPageState extends State<QuickAddPage> {
     );
   }
 
+  /// "Again?": your three newest spends with a note, one tap to fill the
+  /// amount, note, type and account. Only on a new daily or one-time spend.
+  List<Widget> _againChips(AppState state) {
+    if (!_isNew ||
+        widget.scan != null ||
+        widget.initialAmount != null ||
+        widget.initialType != null ||
+        (_type != EntryType.daily && _type != EntryType.oneTime)) {
+      return const <Widget>[];
+    }
+    final recent = recentSpends(state.allEntries);
+    if (recent.isEmpty) return const <Widget>[];
+    final theme = Theme.of(context);
+    final ids = <int>{for (final a in state.accounts) if (a.id != null) a.id!};
+    return <Widget>[
+      const SizedBox(height: 14),
+      Text(
+        'AGAIN?',
+        style: theme.textTheme.labelSmall?.copyWith(
+          letterSpacing: 1.1,
+          fontWeight: FontWeight.w700,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: <Widget>[
+          for (final r in recent)
+            ChoiceChip(
+              showCheckmark: false,
+              label: Text('${r.note}  ${formatPeso(r.amount)}'),
+              selected: _againNote == r.note,
+              onSelected: (_) {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _againNote = r.note;
+                  _type = r.type;
+                  _amount.text = centavosToInput(r.amount);
+                  _autoAmountText = null;
+                  _note.text = r.note;
+                  _amountError = null;
+                  final id = r.accountId;
+                  _accountId = id != null && ids.contains(id) ? id : null;
+                  _accountAuto = false;
+                  _usd = false;
+                });
+              },
+            ),
+        ],
+      ),
+    ];
+  }
+
   /// "₱ | \$" switch and "= ₱32,000.00 at ₱64.00 per \$1" for a dollar
   /// account.
   List<Widget> _usdLine(AppState state) {
@@ -562,6 +638,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
           selected: _accountId == id,
           onSelected: (_) => setState(() {
             _accountId = id;
+            _accountAuto = false;
             final usd = state.accountById(id)?.usd ?? false;
             if (!usd) _usd = false;
             if (usd && widget.existing == null) _usd = true;
@@ -569,7 +646,9 @@ class _QuickAddPageState extends State<QuickAddPage> {
         );
     return <Widget>[
       const SizedBox(height: 16),
-      Text(into ? 'Into' : 'From',
+      Text(
+          '${into ? 'Into' : 'From'}'
+          '${_accountAuto && _accountId != null ? ' · your usual for ${_type.label}' : ''}',
           style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 6),
       Wrap(

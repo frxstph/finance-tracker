@@ -35,7 +35,24 @@ enum PhotoChange { keep, replace, remove }
 /// The single app-wide state object. Holds the selected month, every loaded
 /// row and the computed summary. All writes go through here so totals stay
 /// fresh.
+/// A win worth a small celebration: a loan paid off, someone paying you
+/// back in full.
+class Celebration {
+  const Celebration({required this.title, required this.message});
+
+  final String title;
+  final String message;
+}
+
 class AppState extends ChangeNotifier {
+  /// Set when a payment finishes off a loan or a debt; the home screen
+  /// shows it and clears it.
+  final ValueNotifier<Celebration?> celebration =
+      ValueNotifier<Celebration?>(null);
+
+  /// Redraws every screen (amounts were hidden or shown).
+  void refreshView() => notifyListeners();
+
   AppState({
     required Repository repository,
     required PhotoStore photos,
@@ -585,6 +602,8 @@ class AppState extends ChangeNotifier {
     String? newPhotoPath,
   }) async {
     final previous = entry.id == null ? null : entryById(entry.id!);
+    final loan = entry.type.needsLoan ? loanById(entry.loanId) : null;
+    final loanLeftBefore = loan == null ? 0 : loanBalanceOf(loan);
     String? photo = previous?.photo;
     String? imported;
     if (photoChange == PhotoChange.replace && newPhotoPath != null) {
@@ -630,8 +649,20 @@ class AppState extends ChangeNotifier {
       await _photos.delete(oldPhoto);
     }
     await _reloadEntries();
+    if (loan != null &&
+        entry.type == EntryType.loanPayment &&
+        loanLeftBefore > 0 &&
+        loanBalanceOf(loan) <= 0) {
+      celebration.value = Celebration(
+        title: 'Paid off!',
+        message: 'That was the last payment on ${loan.name}.',
+      );
+    }
     return id;
   }
+
+  /// A backup zip of this book in the temp folder (weekly backup).
+  Future<File> makeBackupFile() => _backup.exportZip();
 
   /// Removes [entry]. With [keepPhoto], its photo file stays so Undo can
   /// bring the entry back whole; call [dropPhoto] once Undo is gone.
@@ -981,6 +1012,7 @@ class AppState extends ChangeNotifier {
     if (debt.id == null) return;
     if (amount <= 0) throw const ActionNotAllowed('Enter an amount above ₱0');
     final type = paymentTypeFor(debt);
+    final leftBefore = debtLeftOf(debt);
     await _repo.insertEntry(Entry(
       type: type,
       amount: amount,
@@ -993,6 +1025,18 @@ class AppState extends ChangeNotifier {
       createdAt: DateTime.now().toIso8601String(),
     ));
     await _reloadEntries();
+    if (leftBefore > 0 && debtLeftOf(debt) <= 0) {
+      celebration.value = debt.kind.toMe
+          ? Celebration(
+              title: 'Paid back!',
+              message: '${debt.name} paid back the last ${formatPeso(amount)}. '
+                  'That’s ${formatPeso(debt.amount)} back with you.',
+            )
+          : Celebration(
+              title: 'Paid off!',
+              message: 'You’ve paid ${debt.name} back in full.',
+            );
+    }
   }
 
   /// Deletes [debt] and everything recorded on it.

@@ -5,6 +5,7 @@ import '../../domain/money.dart';
 import '../../domain/spending.dart';
 import '../../state/app_state.dart';
 import '../theme.dart';
+import '../privacy.dart';
 
 /// The Dashboard's Spending card: 30 days, Weeks (quarter months), Months
 /// (last 12) and Quarters. Design: "Spending chart" canvas.
@@ -29,9 +30,40 @@ const List<String> _monthNames = <String>[
   'August', 'September', 'October', 'November', 'December',
 ];
 
-class _SpendingCardState extends State<SpendingCard> {
+class _SpendingCardState extends State<SpendingCard>
+    with SingleTickerProviderStateMixin {
   _Range _range = _Range.days;
   int? _picked;
+
+  /// Bars grow up from the bottom when the chart appears or the range
+  /// changes.
+  late final AnimationController _grow = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  )..addListener(() => setState(() {}));
+
+  double get _g => Curves.easeOutCubic.transform(_grow.value);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _grow.value = 1;
+    } else if (_grow.value == 0 && !_grow.isAnimating) {
+      _grow.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _grow.dispose();
+    super.dispose();
+  }
+
+  void _replayGrow() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _grow.forward(from: 0);
+  }
 
   static const double _chartHeight = 150;
 
@@ -94,6 +126,7 @@ class _SpendingCardState extends State<SpendingCard> {
               onSelectionChanged: (s) => setState(() {
                 _range = s.first;
                 _picked = null;
+                _replayGrow();
               }),
             ),
             const SizedBox(height: 12),
@@ -114,7 +147,7 @@ class _SpendingCardState extends State<SpendingCard> {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            formatPeso(-total),
+            peso(-total),
             maxLines: 1,
             style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700, color: debtColor(context)),
@@ -190,7 +223,7 @@ class _SpendingCardState extends State<SpendingCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _headline(context, total,
-            'Everyday spending, last 30 days · about ${formatPeso(total ~/ 30 ~/ 100 * 100)} a day'),
+            'Everyday spending, last 30 days · about ${peso(total ~/ 30 ~/ 100 * 100)} a day'),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
@@ -206,7 +239,7 @@ class _SpendingCardState extends State<SpendingCard> {
               child: Text(
                 picked == null
                     ? ' '
-                    : '${dayLabel(picked.day)} · ${formatPeso(picked.amount)}',
+                    : '${dayLabel(picked.day)} · ${peso(picked.amount)}',
                 style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onInverseSurface,
                     fontWeight: FontWeight.w600),
@@ -238,7 +271,7 @@ class _SpendingCardState extends State<SpendingCard> {
                                 width: 6,
                                 height: max == 0
                                     ? 2
-                                    : (bars[i].amount / max * _chartHeight)
+                                    : (bars[i].amount / max * _chartHeight * _g)
                                         .clamp(2.0, _chartHeight)
                                         .toDouble(),
                                 decoration: BoxDecoration(
@@ -299,7 +332,7 @@ class _SpendingCardState extends State<SpendingCard> {
                   height: 2,
                   child: CustomPaint(
                       painter: _DashedLine(theme.colorScheme.onSurfaceVariant))),
-              'Safe to spend ${formatPeso(safe)}'
+              'Safe to spend ${peso(safe)}'
             ),
         ]),
         _footer(
@@ -307,7 +340,7 @@ class _SpendingCardState extends State<SpendingCard> {
           TextSpan(children: <InlineSpan>[
             const TextSpan(text: 'Plus '),
             TextSpan(
-                text: formatPeso(bills),
+                text: peso(bills),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const TextSpan(text: ' in bills and loan payments'),
           ]),
@@ -339,7 +372,7 @@ class _SpendingCardState extends State<SpendingCard> {
       compare = TextSpan(children: <InlineSpan>[
         const TextSpan(text: ' · '),
         TextSpan(
-          text: '${formatPeso(diff.abs())} ${diff > 0 ? 'more' : 'less'}',
+          text: '${peso(diff.abs())} ${diff > 0 ? 'more' : 'less'}',
           style: TextStyle(
               fontWeight: FontWeight.w700,
               color: diff > 0 ? billsColor(context) : incomeColor(context)),
@@ -363,8 +396,8 @@ class _SpendingCardState extends State<SpendingCard> {
                       b.future
                           ? ''
                           : b.inProgress
-                              ? '${formatPeso(b.thisMonth)}\nso far'
-                              : formatPeso(b.thisMonth),
+                              ? '${peso(b.thisMonth)}\nso far'
+                              : peso(b.thisMonth),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
@@ -410,7 +443,7 @@ class _SpendingCardState extends State<SpendingCard> {
           TextSpan(children: <InlineSpan>[
             const TextSpan(text: 'Plus '),
             TextSpan(
-                text: formatPeso(bills),
+                text: peso(bills),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const TextSpan(text: ' in bills and loan payments this month'),
           ]),
@@ -420,7 +453,7 @@ class _SpendingCardState extends State<SpendingCard> {
   }
 
   Widget _bar(Color c, double fraction, double width, {bool striped = false}) {
-    final h = (fraction.isFinite ? fraction : 0) * _chartHeight;
+    final h = (fraction.isFinite ? fraction : 0) * _chartHeight * _g;
     return SizedBox(
       width: width,
       height: h < 2 ? 2 : h,
@@ -449,7 +482,7 @@ class _SpendingCardState extends State<SpendingCard> {
                       Text(
                         b.future || b.total == 0
                             ? ''
-                            : '${compactPeso(b.total)}${b.inProgress ? ' so far' : ''}',
+                            : '${shortPeso(compactPeso(b.total))}${b.inProgress ? ' so far' : ''}',
                         maxLines: 1,
                         style: theme.textTheme.labelSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
@@ -463,7 +496,7 @@ class _SpendingCardState extends State<SpendingCard> {
                           if (b.billsLoans > 0)
                             SizedBox(
                               width: barWidth,
-                              height: b.billsLoans / max * _chartHeight,
+                              height: b.billsLoans / max * _chartHeight * _g,
                               child: CustomPaint(
                                   painter: _BarPainter(_light(context),
                                       roundBottom: false)),
@@ -472,7 +505,7 @@ class _SpendingCardState extends State<SpendingCard> {
                             width: barWidth,
                             height: b.total == 0
                                 ? 2
-                                : b.everyday / max * _chartHeight,
+                                : b.everyday / max * _chartHeight * _g,
                             child: CustomPaint(
                               painter: _BarPainter(
                                 b.total == 0 ? _ghost(context) : green,
@@ -535,7 +568,7 @@ class _SpendingCardState extends State<SpendingCard> {
         ? TextSpan(text: 'the same as $than')
         : TextSpan(children: <InlineSpan>[
             TextSpan(
-              text: '${formatPeso(d.abs())} ${d > 0 ? 'more' : 'less'}',
+              text: '${peso(d.abs())} ${d > 0 ? 'more' : 'less'}',
               style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: d > 0 ? billsColor(context) : incomeColor(context)),
@@ -558,7 +591,7 @@ class _SpendingCardState extends State<SpendingCard> {
           context,
           total,
           '${name(first)} – ${name(last)}'
-          '${avg > 0 ? ' · everyday about ${formatPeso(avg ~/ 100 * 100)} a month' : ''}',
+          '${avg > 0 ? ' · everyday about ${peso(avg ~/ 100 * 100)} a month' : ''}',
         ),
         const SizedBox(height: 12),
         _stacked(context, bars, barWidth: 14),
@@ -574,13 +607,13 @@ class _SpendingCardState extends State<SpendingCard> {
                   TextSpan(
                       text: _monthNames[hi.start.month - 1],
                       style: const TextStyle(fontWeight: FontWeight.w700)),
-                  TextSpan(text: ' (${formatPeso(hi.total)})'),
+                  TextSpan(text: ' (${peso(hi.total)})'),
                   if (lo != null && lo != hi) ...<InlineSpan>[
                     const TextSpan(text: ' · Lowest: '),
                     TextSpan(
                         text: _monthNames[lo.start.month - 1],
                         style: const TextStyle(fontWeight: FontWeight.w700)),
-                    TextSpan(text: ' (${formatPeso(lo.total)})'),
+                    TextSpan(text: ' (${peso(lo.total)})'),
                   ],
                 ]),
         ),
@@ -606,7 +639,7 @@ class _SpendingCardState extends State<SpendingCard> {
         TextSpan(
             text: d == 0
                 ? 'the same as'
-                : '${formatPeso(d.abs())} ${d > 0 ? 'more' : 'less'}',
+                : '${peso(d.abs())} ${d > 0 ? 'more' : 'less'}',
             style: const TextStyle(fontWeight: FontWeight.w700)),
         TextSpan(text: d == 0 ? ' ${a.label}' : ' than ${a.label}'),
         if (total > 0)

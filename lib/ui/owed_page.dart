@@ -16,6 +16,7 @@ import 'widgets/entry_tile.dart';
 import 'widgets/month_switcher.dart';
 import 'widgets/parallax_header.dart';
 import 'widgets/tab_scroll.dart';
+import 'privacy.dart';
 
 /// Which side of Owed is showing, so the Add button knows what to add.
 final ValueNotifier<bool> owedShowsToMe = ValueNotifier<bool>(false);
@@ -86,7 +87,7 @@ class _Total extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              formatPeso(amount),
+              peso(amount),
               maxLines: 1,
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -286,7 +287,7 @@ class _AmountAndAction extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         Text(
-          formatPeso(amount),
+          peso(amount),
           style: theme.textTheme.bodyLarge?.copyWith(
             fontWeight: FontWeight.w600,
             color: color,
@@ -342,7 +343,7 @@ String _subline(AppState state, Debt d) {
       parts.add('Pay later · $started');
   }
   if (paid > 0) {
-    parts.add('${formatPeso(paid)} of ${formatPeso(d.amount)} '
+    parts.add('${peso(paid)} of ${peso(d.amount)} '
         '${d.kind.toMe ? 'back' : 'paid'}');
   }
   final due = d.dueDate;
@@ -397,7 +398,7 @@ class _Settled extends StatelessWidget {
         title: Text('$title · ${debts.length}',
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600)),
-        subtitle: Text('${formatPeso(total)} settled',
+        subtitle: Text('${peso(total)} settled',
             style: theme.textTheme.bodyMedium
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         children: <Widget>[
@@ -405,7 +406,7 @@ class _Settled extends StatelessWidget {
             ListTile(
               title: Text(d.name),
               subtitle: Text(d.kind.label),
-              trailing: Text(formatPeso(d.amount),
+              trailing: Text(peso(d.amount),
                   style: theme.textTheme.bodyLarge
                       ?.copyWith(fontFeatures: tabularFigures)),
               onTap: () => Navigator.of(context).push(
@@ -476,13 +477,13 @@ class DebtPage extends StatelessWidget {
                 Text(debt.kind.label, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 4),
                 Text(
-                  left > 0 ? '${formatPeso(left)} left' : 'Settled',
+                  left > 0 ? '${peso(left)} left' : 'Settled',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     fontFeatures: tabularFigures,
                   ),
                 ),
-                Text('of ${formatPeso(debt.amount)} · ${_subline(state, debt)}',
+                Text('of ${peso(debt.amount)} · ${_subline(state, debt)}',
                     style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 12),
                 if (left > 0)
@@ -531,8 +532,8 @@ Future<void> showPayDebtDialog(BuildContext context, Debt debt) async {
     showMessage(
         context,
         debt.kind.toMe
-            ? 'Collected ${formatPeso(result.$1)} from ${debt.name}'
-            : 'Paid ${formatPeso(result.$1)} to ${debt.name}');
+            ? 'Collected ${peso(result.$1)} from ${debt.name}'
+            : 'Paid ${peso(result.$1)} to ${debt.name}');
   } on ActionNotAllowed catch (e) {
     if (!context.mounted) return;
     showMessage(context, e.message);
@@ -611,7 +612,7 @@ class _PayDebtDialogState extends State<_PayDebtDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('${formatPeso(widget.left)} left. Part of it is fine.'),
+            Text('${peso(widget.left)} left. Part of it is fine.'),
             const SizedBox(height: 16),
             AmountField(
               controller: _amount,
