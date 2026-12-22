@@ -66,6 +66,7 @@ class DeviceSync {
           if (r.action != null) 'action': r.action,
           if (r.button != null) 'button': r.button,
           if (r.buttonAction != null) 'buttonAction': r.buttonAction,
+          if (r.dismiss != null) 'dismiss': r.dismiss,
         },
     ];
     final rj = jsonEncode(list);

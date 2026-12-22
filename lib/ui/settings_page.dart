@@ -281,27 +281,23 @@ class _SettingsPageState extends State<SettingsPage> {
           heading('Look'),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: SegmentedButton<ThemeMode>(
-              segments: const <ButtonSegment<ThemeMode>>[
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.light,
-                  icon: Icon(Icons.light_mode_outlined),
-                  label: Text('Light'),
-                ),
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.dark,
-                  icon: Icon(Icons.dark_mode_outlined),
-                  label: Text('Dark'),
-                ),
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.system,
-                  icon: Icon(Icons.smartphone_outlined),
-                  label: Text('Phone'),
-                ),
+            child: Row(
+              children: <Widget>[
+                for (final m in const <ThemeMode>[
+                  ThemeMode.light,
+                  ThemeMode.dark,
+                  ThemeMode.system,
+                ]) ...<Widget>[
+                  if (m != ThemeMode.light) const SizedBox(width: 10),
+                  Expanded(
+                    child: _ThemeTile(
+                      mode: m,
+                      selected: prefs.theme == m,
+                      onTap: () => prefs.setTheme(m),
+                    ),
+                  ),
+                ],
               ],
-              selected: <ThemeMode>{prefs.theme},
-              showSelectedIcon: false,
-              onSelectionChanged: (v) => prefs.setTheme(v.first),
             ),
           ),
           SwitchListTile(
@@ -405,6 +401,160 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
       )),
+    );
+  }
+}
+
+/// A small picture of the app in that look, with its name. The chosen one
+/// gets a green outline and a check.
+class _ThemeTile extends StatelessWidget {
+  const _ThemeTile({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ThemeMode mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  static const _light = (page: Color(0xFFF6F4EF), card: Color(0xFFFFFFFF),
+      line: Color(0xFFE6E1D8), hero: Color(0xFF1F1E1B));
+  static const _dark = (page: Color(0xFF161513), card: Color(0xFF22211E),
+      line: Color(0xFF34322D), hero: Color(0xFF2B2A26));
+
+  Widget _screen(
+      ({Color page, Color card, Color line, Color hero}) c) {
+    Widget tile() => Expanded(
+          child: Container(
+            height: 14,
+            decoration: BoxDecoration(
+              color: c.card,
+              border: Border.all(color: c.line),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        );
+    return Container(
+      color: c.page,
+      padding: const EdgeInsets.all(7),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            height: 24,
+            decoration: BoxDecoration(
+              color: c.hero,
+              borderRadius: BorderRadius.circular(5),
+            ),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.only(left: 6),
+            child: Container(
+              width: 22,
+              height: 5,
+              decoration: BoxDecoration(
+                color: const Color(0xFFA8E6C1),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Row(children: <Widget>[tile(), const SizedBox(width: 4), tile()]),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = switch (mode) {
+      ThemeMode.light => 'Light',
+      ThemeMode.dark => 'Dark',
+      ThemeMode.system => 'Phone',
+    };
+    final picture = switch (mode) {
+      ThemeMode.light => _screen(_light),
+      ThemeMode.dark => _screen(_dark),
+      ThemeMode.system => Row(
+          children: <Widget>[
+            Expanded(
+              child: ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 0.5,
+                  child: SizedBox(width: 200, child: _screen(_light)),
+                ),
+              ),
+            ),
+            Expanded(
+              child: ClipRect(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  widthFactor: 0.5,
+                  child: SizedBox(width: 200, child: _screen(_dark)),
+                ),
+              ),
+            ),
+          ],
+        ),
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$label theme',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          children: <Widget>[
+            Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 70,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: selected ? scheme.primary : scheme.outlineVariant,
+                      width: selected ? 2 : 1,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: ExcludeSemantics(child: picture),
+                  ),
+                ),
+                if (selected)
+                  Positioned(
+                    top: -6,
+                    right: -6,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: scheme.surface, width: 2),
+                      ),
+                      child: Icon(Icons.check,
+                          size: 13, color: scheme.onPrimary),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

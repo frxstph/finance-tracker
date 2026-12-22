@@ -17,11 +17,13 @@ object Launch {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     // A different request code per action, so their extras never mix.
-    fun pending(context: Context, action: String): PendingIntent =
+    // [notification]: the notification to close once the app opens (a
+    // notification button doesn't close it by itself).
+    fun pending(context: Context, action: String, notification: Int = 0): PendingIntent =
         PendingIntent.getActivity(
             context,
             100 + listOf("scan", "add", "count", "monthly").indexOf(action).coerceAtLeast(0),
-            intent(context, action),
+            intent(context, action).putExtra("notification", notification),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 }

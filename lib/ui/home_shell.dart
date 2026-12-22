@@ -163,7 +163,17 @@ class _HomeShellState extends State<HomeShell>
     final books = BooksScope.read(context);
     final prefs = PrefsScope.read(context);
     final state = AppScope.read(context);
-    var show = books.takePendingSetup();
+    final setupNow = books.takePendingSetup();
+    // Last month under budget? (Not on a brand-new book.)
+    if (!setupNow) {
+      if (!state.loaded) {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        if (!mounted) return;
+      }
+      if (state.loaded) await state.checkBudgetWin();
+      if (!mounted) return;
+    }
+    var show = setupNow;
     if (!show && !prefs.setupSeen) {
       if (!state.loaded) {
         await Future<void>.delayed(const Duration(milliseconds: 600));

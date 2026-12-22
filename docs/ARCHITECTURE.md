@@ -1152,3 +1152,19 @@ opened a new task, so several copies of the app ran at once, each with its
 own Flutter engine and database connection. The build now removes that
 attribute, so the default affinity (the package) applies: those taps bring
 back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
+
+## 51. v1.29 Leftovers from the polish batch
+
+- **Nothing today.** `Reminder.dismiss` adds a second notification button
+  (check-in only) that sends `finance_tracker.DISMISS` to
+  `ReminderReceiver`, which cancels that notification. Buttons that open
+  the app pass the notification id as the `notification` extra and
+  `MainActivity` cancels it.
+- **Under budget.** `budgetWin` (reminders.dart): last month's daily and
+  one-time spending was above zero and within the everyday budget, and
+  that month wasn't cheered yet (`budget_cheered_month`, per book).
+  `HomeShell` calls `AppState.checkBudgetWin()` on open (not on a brand
+  new book), which sets `celebration`.
+- **Theme cards.** Settings › Look shows three small pictures of the app
+  (light, dark, half and half for Phone) with the selected outline and
+  check badge from the type tiles.

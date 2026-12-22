@@ -53,6 +53,11 @@ class MainActivity : FlutterFragmentActivity() {
         val action = i.getStringExtra(Launch.EXTRA) ?: return false
         pendingLaunch = action
         i.removeExtra(Launch.EXTRA)
+        val notification = i.getIntExtra("notification", 0)
+        if (notification != 0) {
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(notification)
+        }
         return true
     }
 

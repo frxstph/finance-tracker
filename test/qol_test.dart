@@ -124,6 +124,7 @@ void main() {
       expect(r.first.at, DateTime(2026, 12, 23, 21));
       expect(r.first.action, 'add');
       expect(r.first.button, 'Add a spend');
+      expect(r.first.dismiss, 'Nothing today');
       expect(r.first.id, 202612234);
     });
 
@@ -138,5 +139,35 @@ void main() {
     expect(backupSlug('Personal'), 'personal');
     expect(backupSlug('Sari-sari Store!'), 'sari-sari-store');
     expect(backupSlug('***'), 'books');
+  });
+
+  group('budgetWin', () {
+    final entries = <Entry>[
+      _e(EntryType.daily, 800000, '2026-11-10'),
+      _e(EntryType.oneTime, 200000, '2026-11-20'),
+      _e(EntryType.bill, 900000, '2026-11-05'),
+      _e(EntryType.daily, 999900, '2026-12-01'),
+    ];
+    final now = DateTime(2026, 12, 2);
+    test('last month inside the budget (bills not counted)', () {
+      final w = budgetWin(entries: entries, budget: 1200000, now: now);
+      expect(w?.month, '2026-11');
+      expect(w?.spent, 1000000);
+    });
+    test('over, no budget, cheered already, nothing spent', () {
+      expect(budgetWin(entries: entries, budget: 900000, now: now), isNull);
+      expect(budgetWin(entries: entries, budget: null, now: now), isNull);
+      expect(
+          budgetWin(
+              entries: entries,
+              budget: 1200000,
+              now: now,
+              cheeredMonth: '2026-11'),
+          isNull);
+      expect(
+          budgetWin(
+              entries: entries, budget: 1200000, now: DateTime(2026, 11, 2)),
+          isNull);
+    });
   });
 }

@@ -175,6 +175,13 @@ books.
 Fixed in v1.28.1: tapping a widget, shortcut or notification opened an
 extra copy of the app; now it always comes back to the one that's open.
 
+Done in v1.29: "Nothing today" on the night check-in (and the
+notification closes when you tap Add a spend), a cheer from Coin pal when
+last month's everyday spending stayed under budget, and picture cards for
+Light / Dark / Phone.
+
+**Waiting:** Weekly backup straight to a Google Drive folder.
+
 **Next big update:** financial statements: Cash flow, Income statement
 and Balance sheet.
 

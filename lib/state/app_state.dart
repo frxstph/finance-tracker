@@ -916,6 +916,29 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// First open in a new month after staying under the everyday budget:
+  /// Coin pal cheers, once per month.
+  Future<void> checkBudgetWin([DateTime? now]) async {
+    final win = budgetWin(
+      entries: _entries,
+      budget: everydayBudget,
+      now: now ?? DateTime.now(),
+      cheeredMonth: _settings['budget_cheered_month'],
+    );
+    if (win == null) return;
+    await _repo.setSetting('budget_cheered_month', win.month);
+    _settings = await _repo.settings();
+    const names = <String>['January', 'February', 'March', 'April', 'May',
+      'June', 'July', 'August', 'September', 'October', 'November',
+      'December'];
+    final name = names[int.parse(win.month.substring(5, 7)) - 1];
+    celebration.value = Celebration(
+      title: 'Under budget!',
+      message: 'You spent ${formatPeso(win.spent)} of your '
+          '${formatPeso(everydayBudget!)} everyday budget in $name.',
+    );
+  }
+
   /// When the 80% reminder fires (ms since epoch), for [budgetWarnedMonth].
   int? get budgetWarnAt => int.tryParse(_settings['budget_warned_at'] ?? '');
 

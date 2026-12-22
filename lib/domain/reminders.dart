@@ -23,6 +23,7 @@ class Reminder {
     this.action,
     this.button,
     this.buttonAction,
+    this.dismiss,
   });
 
   /// Stable per day and kind: yyyymmdd × 10 + 1 (the evening before),
@@ -38,6 +39,9 @@ class Reminder {
   /// An optional button on the notification and what it opens.
   final String? button;
   final String? buttonAction;
+
+  /// A second button that only closes the notification ("Nothing today").
+  final String? dismiss;
 }
 
 int _dayId(DateTime d, int kind) =>
@@ -117,6 +121,7 @@ List<Reminder> checkInReminders(
       action: 'add',
       button: 'Add a spend',
       buttonAction: 'add',
+      dismiss: 'Nothing today',
     ));
   }
   return out;
@@ -179,4 +184,28 @@ List<Reminder> buildReminders(
     }
   }
   return out;
+}
+
+/// Last month's everyday spending stayed inside the budget: worth a cheer
+/// once, the first time the app opens in the new month. Null when there's
+/// no budget, nothing was spent, it went over, or it was cheered already
+/// ([cheeredMonth]).
+({String month, int spent})? budgetWin({
+  required Iterable<Entry> entries,
+  required int? budget,
+  required DateTime now,
+  String? cheeredMonth,
+}) {
+  if (budget == null || budget <= 0) return null;
+  final month = monthKey(DateTime(now.year, now.month - 1));
+  if (cheeredMonth == month) return null;
+  var spent = 0;
+  for (final e in entries) {
+    if ((e.type == EntryType.daily || e.type == EntryType.oneTime) &&
+        e.date.startsWith(month)) {
+      spent += e.amount;
+    }
+  }
+  if (spent <= 0 || spent > budget) return null;
+  return (month: month, spent: spent);
 }
