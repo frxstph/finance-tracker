@@ -159,7 +159,15 @@ Outfit and Inter fonts, a dark Safe to spend card, keycap number pad
 with "Safe to spend after this", tile type picker, PAID stamps and
 popping tab icons.
 
-**Next:** your ideas.
+**Next:**
+
+- Quality of life and polish (mocked up): Scan home screen widget,
+  long-press shortcuts, Hide amounts, repeat a recent spend, remembered
+  account, payday nudge, night check-in, theme switch, weekly backup, Coin
+  pal on empty screens and wins, new book setup, counting numbers,
+  smoother tab changes, growing chart bars, widget in the new look.
+- Next big update: financial statements: Cash flow, Income statement
+  and Balance sheet.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
 it).
