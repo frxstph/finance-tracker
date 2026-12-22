@@ -68,6 +68,13 @@ jobs:
           )
           assert "<application" in xml
           xml = xml.replace("<application", perms + "    <application", 1)
+          # The Flutter template's taskAffinity="" made every widget,
+          # shortcut and notification tap open a new copy of the app (each
+          # with its own database connection). Default affinity: one app.
+          import re
+          xml = re.sub(r'\s*android:taskAffinity=""', "", xml)
+          assert 'taskAffinity=""' not in xml
+          assert 'android:launchMode="singleTop"' in xml
           extra = open("ci/android/manifest-additions.xml").read()
           i = xml.rindex("</application>")
           xml = xml[:i] + extra + "    " + xml[i:]

@@ -1142,3 +1142,13 @@ monthly income with day, monthly bills with day), each optional, Skip at
 the top. Done saves accounts, counts (as adjustments), incomes and bills
 (start date from `startDateForDueDay`). Opens once after creating a book,
 and on a first start with an empty book.
+
+## 50. v1.28.1 One copy of the app
+
+`flutter create` now gives MainActivity `android:taskAffinity=""`. With no
+affinity, every intent started with FLAG_ACTIVITY_NEW_TASK (the Scan
+widget, the Safe to spend widget, app icon shortcuts, notification taps)
+opened a new task, so several copies of the app ran at once, each with its
+own Flutter engine and database connection. The build now removes that
+attribute, so the default affinity (the package) applies: those taps bring
+back the running app (singleTop + CLEAR_TOP delivers onNewIntent).

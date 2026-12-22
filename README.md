@@ -172,6 +172,9 @@ celebration when something is paid off, Safe to spend counting to its new
 value, smoother tab changes, growing chart bars and a 3-step setup for new
 books.
 
+Fixed in v1.28.1: tapping a widget, shortcut or notification opened an
+extra copy of the app; now it always comes back to the one that's open.
+
 **Next big update:** financial statements: Cash flow, Income statement
 and Balance sheet.
 
