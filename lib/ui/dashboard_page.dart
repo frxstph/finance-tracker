@@ -27,6 +27,10 @@ import 'widgets/dialogs.dart';
 import 'privacy_gate.dart';
 import '../state/books_controller.dart';
 import '../state/money_summary.dart';
+import '../domain/money.dart';
+import '../data/app_prefs.dart';
+import 'daily_result_page.dart';
+import 'count_money_page.dart';
 
 /// Home screen. "Today" shows the selected month as recorded; "Plan ahead"
 /// shows where cash and net position land if every expected income arrives
@@ -133,11 +137,18 @@ class _DashboardPageState extends State<DashboardPage> {
         ] else ...<Widget>[
           if (state.monthKeyValue == state.currentMonthKey)
             const _OwedToSavingsCard(),
-          if (state.monthKeyValue == state.currentMonthKey)
+          if (state.monthKeyValue == state.currentMonthKey &&
+              PrefsScope.of(context).countMode) ...<Widget>[
+            _PaydayCard(s: state.safeToSpendNow),
+            _CanIBuyCard(s: state.safeToSpendNow),
+            const _CountAndTodayTiles(),
+          ] else if (state.monthKeyValue == state.currentMonthKey) ...<Widget>[
             _SafeToSpendCard(
               s: state.safeToSpendNow,
               missingDueDays: state.missingDueDays,
             ),
+            const _TodayResultCard(),
+          ],
           if (state.monthKeyValue == state.currentMonthKey &&
               state.budget != null)
             const _BudgetCard(),
@@ -145,6 +156,300 @@ class _DashboardPageState extends State<DashboardPage> {
         ],
         const _CopySummaryButton(),
       ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Count mode: "Will I make it to payday?" Yes or No, and what can be
+/// spared each day after every bill.
+class _PaydayCard extends StatelessWidget {
+  const _PaydayCard({required this.s});
+
+  final SafeToSpend s;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final perDay = s.perDay ~/ 100 * 100;
+    final noPlan = !s.short && perDay == 0;
+    final answer = s.short ? 'No' : (noPlan ? 'Just barely' : 'Yes');
+    final line = s.short
+        ? 'You’d run ${peso(-s.budget ~/ 100 * 100)} short before payday, even '
+            'if every bill is paid on time.'
+        : noPlan
+            ? 'Nothing to spare until payday after your bills.'
+            : '${peso(perDay)} a day to spare for ${s.days} '
+                'day${s.days == 1 ? '' : 's'}, after every bill.';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Semantics(
+        container: true,
+        child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF2B2A26) : const Color(0xFF1F1E1B),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'WILL I MAKE IT TO PAYDAY?',
+                  style: TextStyle(
+                    color: Color(0xFFD8D3C8),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  answer,
+                  style: TextStyle(
+                    fontFamily: displayFont,
+                    fontFamilyFallback: fontFallback,
+                    fontSize: 44,
+                    height: 1.05,
+                    fontWeight: FontWeight.w800,
+                    color: s.short ? const Color(0xFFFF9A8F) : Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(line,
+                    style: const TextStyle(
+                        color: Color(0xFFE9E5DC), fontSize: 15, height: 1.35)),
+              ],
+            ),
+          ),
+      ),
+    );
+  }
+}
+
+/// Count mode: type a price, see if it fits before payday.
+class _CanIBuyCard extends StatefulWidget {
+  const _CanIBuyCard({required this.s});
+
+  final SafeToSpend s;
+
+  @override
+  State<_CanIBuyCard> createState() => _CanIBuyCardState();
+}
+
+class _CanIBuyCardState extends State<_CanIBuyCard> {
+  final TextEditingController _price = TextEditingController();
+
+  @override
+  void dispose() {
+    _price.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final price = parseCentavos(_price.text);
+    final after =
+        price == null || price <= 0 ? null : safeAfterSpending(widget.s, price);
+    final ok = after != null && after.short == 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text('Can I buy it?',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _price,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(
+                  fontFamily: displayFont,
+                  fontFamilyFallback: fontFallback,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20,
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'How much is it?',
+                  prefixText: '₱ ',
+                ),
+              ),
+              if (after != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: ok
+                        ? scheme.secondaryContainer
+                        : scheme.errorContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        ok ? 'Yes, you can' : 'Not before payday',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: ok ? scheme.primary : scheme.onErrorContainer,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        ok
+                            ? 'You’d still have ${peso(after.perDay ~/ 100 * 100)} '
+                                'a day until payday.'
+                            : 'You’d run ${peso(after.short)} short. Payday is in '
+                                '${widget.s.days} day${widget.s.days == 1 ? '' : 's'}.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Count mode: when money was last counted, and today's result.
+class _CountAndTodayTiles extends StatelessWidget {
+  const _CountAndTodayTiles();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final state = AppScope.of(context);
+    final last = state.lastCountDay;
+    String when = 'Not yet';
+    if (last != null && isValidDateKey(last)) {
+      final now = DateTime.now();
+      final d = DateTime(now.year, now.month, now.day)
+          .difference(parseDateKey(last))
+          .inDays;
+      when = d <= 0 ? 'Today' : (d == 1 ? 'Yesterday' : '$d days ago');
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: _SmallTile(
+                icon: Icons.savings_outlined,
+                label: 'Last count',
+                value: when,
+                link: 'Count now ›',
+                onTap: () => showCountMoneyPage(context),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: _todayTile(context, theme, state)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Widget _todayTile(BuildContext context, ThemeData theme, AppState state) {
+  final r = state.dailyResultFor(state.currentMonthKey);
+  final today = r.last;
+  return _SmallTile(
+    icon: Icons.trending_up,
+    label: 'Today',
+    value: today == null ? '—' : signedPeso(today.net),
+    valueColor: today == null
+        ? null
+        : (today.net >= 0 ? incomeColor(context) : debtColor(context)),
+    link: '${DateFormat('MMMM').format(DateTime.now())} ${signedPeso(r.total)} ›',
+    onTap: () => showDailyResultPage(context),
+  );
+}
+
+/// Log mode: today's result under Safe to spend, one tap to the month.
+class _TodayResultCard extends StatelessWidget {
+  const _TodayResultCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final state = AppScope.of(context);
+    if (state.incomes.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: _todayTile(context, theme, state),
+    );
+  }
+}
+
+class _SmallTile extends StatelessWidget {
+  const _SmallTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.link,
+    required this.onTap,
+    this.valueColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String link;
+  final VoidCallback onTap;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(icon, size: 18, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(label,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(value,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700, color: valueColor)),
+              const SizedBox(height: 2),
+              Text(link,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.primary, fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
       ),
     );

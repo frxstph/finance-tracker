@@ -191,6 +191,13 @@ transfer to a person asks what it was: a spend, lent to them, paid them
 back, or moved to your own account. A bank's name on a receipt no longer
 matches a bill with the same name. Smaller photo; tap it to see it big.
 
+Done in v1.32: "Just count my money" mode (count what's in your wallet
+and apps now and then; what went down is saved as spending over the days
+since the last count), a home that answers "Will I make it to payday?"
+and "Can I buy it?", and the Daily result: each day earns its share of
+your monthly income, minus its share of bills and loans and what you
+spent, so you see plus days and minus days.
+
 **Waiting:** Weekly backup straight to a Google Drive folder.
 
 **Next big update:** financial statements: Cash flow, Income statement

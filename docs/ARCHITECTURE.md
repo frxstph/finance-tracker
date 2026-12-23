@@ -1209,3 +1209,24 @@ back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
   → `payDebt` on the picked I owe item; own → `transferMoney`. Each keeps
   the receipt photo; Undo all removes the entries and the new Owed items.
   A single scan of a transfer opens Check and save for that one photo.
+
+## 54. v1.32 Just count my money, and the Daily result
+
+- **Daily result** (`domain/daily_result.dart`): for each day of the month
+  up to today, `earned` = the day's share of active monthly incomes,
+  `fixed` = the day's share of `fixedCostsIn` (non-savings bills due that
+  month + the installment of each loan still being paid), `spent` = daily
+  and one-time entries that day, `extra` = income entries with no income
+  source (a sideline) on their day. Shares split the month total exactly
+  (`_share`). Bill and loan payments themselves aren't counted again.
+  `AppState.dailyResultFor`, the Daily result page (bars up/down, tap a
+  day) and a Today tile on Dashboard; also a line in the money summary.
+- **Count mode** (`AppPrefs.countMode`, asked on first start and in
+  Settings › How you keep track). `AppState.saveCount`: per account, a drop
+  becomes `daily` entries ("Counted spending") spread over the days since
+  `last_count` (`spreadOverDays`, at most 14); a rise is set with an
+  adjustment. The "Count my cash" shortcut opens it in count mode.
+- **Count mode home**: "Will I make it to payday?" (Yes / No from Safe to
+  spend), "Can I buy it?" (`safeAfterSpending` on the typed price), and
+  tiles for the last count and today's result. Log mode keeps the Safe to
+  spend card, with the Today tile under it.

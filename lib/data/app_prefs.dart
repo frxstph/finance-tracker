@@ -21,6 +21,15 @@ class AppPrefs extends ChangeNotifier {
   Map<String, int> _backupAt = <String, int>{};
   bool _setupSeen = false;
   Set<String> _tipsSeen = <String>{};
+  bool _countMode = false;
+
+  /// "Just count my money": count what's in each account now and then
+  /// instead of logging every spend. Off = log every spend.
+  bool get countMode => _countMode;
+
+  /// The first-start "How do you want to keep track?" was answered.
+  bool _modeAsked = false;
+  bool get modeAsked => _modeAsked;
 
   /// Pesos per US dollar, in centavos (6400 = ₱64.00 per \$1). Converts
   /// dollar accounts (Wise) for typing in and showing.
@@ -98,6 +107,8 @@ class AppPrefs extends ChangeNotifier {
       };
     }
     _setupSeen = json['setup_seen'] == true;
+    _countMode = json['count_mode'] == true;
+    _modeAsked = json['mode_asked'] == true;
     final tips = json['tips_seen'];
     if (tips is List) _tipsSeen = <String>{for (final t in tips) '$t'};
   }
@@ -135,6 +146,11 @@ class AppPrefs extends ChangeNotifier {
 
   Future<void> markTipSeen(String id) => _set(() => _tipsSeen.add(id));
 
+  Future<void> setCountMode(bool on) => _set(() {
+        _countMode = on;
+        _modeAsked = true;
+      });
+
   Future<void> _save() async {
     final tmp = File('${_file.path}.tmp');
     await tmp.writeAsString(jsonEncode(<String, Object?>{
@@ -153,6 +169,8 @@ class AppPrefs extends ChangeNotifier {
       'backup_at': _backupAt,
       'setup_seen': _setupSeen,
       'tips_seen': _tipsSeen.toList(),
+      'count_mode': _countMode,
+      'mode_asked': _modeAsked,
     }), flush: true);
     await tmp.rename(_file.path);
   }

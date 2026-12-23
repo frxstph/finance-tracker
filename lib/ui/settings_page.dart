@@ -14,6 +14,7 @@ import 'money_sheets.dart';
 import 'pin_pages.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
+import 'track_mode_page.dart';
 
 /// App lock, backups, CSV export and the app version.
 class SettingsPage extends StatefulWidget {
@@ -277,6 +278,20 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: lock.biometricsAvailable ? _toggleBiometrics : null,
             ),
           ],
+          const Divider(),
+          heading('How you keep track'),
+          ListTile(
+            leading: Icon(prefs.countMode
+                ? Icons.savings_outlined
+                : Icons.receipt_long_outlined),
+            title: Text(
+                prefs.countMode ? 'Just count my money' : 'Log every spend'),
+            subtitle: Text(prefs.countMode
+                ? 'Count what’s in your wallet and apps now and then'
+                : 'Scan or type each spend'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showTrackModePage(context),
+          ),
           const Divider(),
           heading('Look'),
           Padding(

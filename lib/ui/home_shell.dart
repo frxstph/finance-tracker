@@ -28,6 +28,8 @@ import 'privacy.dart';
 import 'privacy_gate.dart';
 import 'settings_page.dart';
 import 'setup_page.dart';
+import 'track_mode_page.dart';
+import 'count_money_page.dart';
 import 'widgets/celebration.dart';
 import 'widgets/count_cash_dialog.dart';
 import 'widgets/dialogs.dart';
@@ -154,7 +156,11 @@ class _HomeShellState extends State<HomeShell>
       case 'add':
         _openQuickAdd();
       case 'count':
-        showCountCashDialog(context);
+        if (PrefsScope.read(context).countMode) {
+          showCountMoneyPage(context);
+        } else {
+          showCountCashDialog(context);
+        }
       case 'monthly':
         _show(2);
     }
@@ -192,6 +198,10 @@ class _HomeShellState extends State<HomeShell>
     if (!show || !mounted) return;
     await prefs.markSetupSeen();
     if (!mounted) return;
+    if (!prefs.modeAsked) {
+      await showTrackModePage(context);
+      if (!mounted) return;
+    }
     await showSetupPage(context);
   }
 

@@ -43,6 +43,14 @@ String moneySummaryText(AppState state, {String? bookName, DateTime? now}) {
         '${s.days} days until payday ($payday)');
   }
   line('- Due before payday: ${p(s.dueBeforePayday)}');
+  final r = state.dailyResultFor(state.currentMonthKey);
+  if (r.incomeMonthly > 0 && r.last != null) {
+    String signed(int c) => c >= 0 ? '+${p(c)}' : p(c);
+    line('- Daily result (each day earns 1/${r.daysInMonth} of monthly income '
+        'minus its share of bills and loans and what was spent): today '
+        '${signed(r.last!.net)}, this month so far ${signed(r.total)} '
+        '(${r.plusDays} plus days, ${r.minusDays} minus days)');
+  }
   line('- Net worth: ${p(state.netWorth)} (money + savings + owed to me '
       '− loans − what I owe people)');
 

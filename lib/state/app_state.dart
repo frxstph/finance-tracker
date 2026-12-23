@@ -9,6 +9,7 @@ import '../data/repository.dart';
 import '../domain/accounts.dart';
 import '../domain/budget.dart';
 import '../domain/dates.dart';
+import '../domain/daily_result.dart';
 import '../domain/debts.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
@@ -924,6 +925,61 @@ class AppState extends ChangeNotifier {
     await _repo.setSetting('budget_warn', warn ? '1' : '0');
     _settings = await _repo.settings();
     notifyListeners();
+  }
+
+  /// The daily result for [month] (default: the month shown) up to today.
+  MonthResult dailyResultFor([String? month]) => dailyResults(
+        month: month ?? monthKeyValue,
+        today: DateTime.now(),
+        entries: _entries,
+        incomes: _incomes,
+        bills: _bills,
+        loans: _loans,
+      );
+
+  /// The day money was last counted (Count my money), "yyyy-MM-dd".
+  String? get lastCountDay => _settings['last_count'];
+
+  /// Count my money: [counted] is what each account holds now (null =
+  /// Cash). An account that went down becomes everyday spending, spread
+  /// evenly over the days since the last count; one that went up is set
+  /// with an adjustment. Returns the spending recorded.
+  Future<int> saveCount(Map<int?, int> counted, {DateTime? now}) async {
+    final today = now ?? DateTime.now();
+    final last = lastCountDay;
+    final from = last != null && isValidDateKey(last)
+        ? parseDateKey(last).add(const Duration(days: 1))
+        : today;
+    final created = DateTime.now().toIso8601String();
+    var spent = 0;
+    final up = <int?, int>{};
+    for (final entry in counted.entries) {
+      final before = balanceOf(entry.key);
+      final drop = before - entry.value;
+      if (drop > 0) {
+        spent += drop;
+        for (final (day, amount) in spreadOverDays(drop, from, today)) {
+          if (amount <= 0) continue;
+          await _repo.insertEntry(Entry(
+            type: EntryType.daily,
+            amount: amount,
+            date: dateKey(day),
+            accountId: entry.key,
+            note: 'Counted spending',
+            createdAt: created,
+          ));
+        }
+      } else if (drop < 0) {
+        up[entry.key] = entry.value;
+      }
+    }
+    await _repo.setSetting('last_count', dateKey(today));
+    _settings = await _repo.settings();
+    await _reloadEntries();
+    for (final e in up.entries) {
+      await countAccount(e.key, e.value);
+    }
+    return spent;
   }
 
   /// First open in a new month after staying under the everyday budget:
