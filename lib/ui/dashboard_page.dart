@@ -373,11 +373,11 @@ Widget _todayTile(BuildContext context, ThemeData theme, AppState state) {
   return _SmallTile(
     icon: Icons.trending_up,
     label: 'Today',
-    value: today == null ? '—' : signedPeso(today.net),
+    value: today == null ? '—' : plusMinusPeso(today.net),
     valueColor: today == null
         ? null
         : (today.net >= 0 ? incomeColor(context) : debtColor(context)),
-    link: '${DateFormat('MMMM').format(DateTime.now())} ${signedPeso(r.total)} ›',
+    link: '${DateFormat('MMMM').format(DateTime.now())} ${plusMinusPeso(r.total)} ›',
     onTap: () => showDailyResultPage(context),
   );
 }

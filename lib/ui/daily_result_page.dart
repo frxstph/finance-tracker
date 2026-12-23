@@ -8,7 +8,7 @@ import 'privacy.dart';
 import 'theme.dart';
 
 /// "+₱224" / "−₱410".
-String signedPeso(int c) => c >= 0 ? '+${peso(c)}' : peso(c);
+String plusMinusPeso(int c) => c >= 0 ? '+${peso(c)}' : peso(c);
 
 /// Daily result: each day earns its share of your monthly income, minus its
 /// share of bills and loans and what you spent. Green bars are plus days,
@@ -96,7 +96,7 @@ class _DailyResultPageState extends State<_DailyResultPage> {
                     Text(isNow ? '$monthName so far' : monthName, style: muted),
                     const SizedBox(height: 2),
                     Text(
-                      signedPeso(r.total),
+                      plusMinusPeso(r.total),
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: r.total >= 0 ? good : bad,
@@ -160,7 +160,7 @@ class _DailyResultPageState extends State<_DailyResultPage> {
                             ),
                           ),
                           Text(
-                            signedPeso(pick.net),
+                            plusMinusPeso(pick.net),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: pick.net >= 0 ? good : bad,
@@ -168,14 +168,14 @@ class _DailyResultPageState extends State<_DailyResultPage> {
                           ),
                         ],
                       ),
-                      row('Earned', signedPeso(pick.earned), good,
+                      row('Earned', plusMinusPeso(pick.earned), good,
                           'Your ${peso(r.incomeMonthly)} income ÷ ${r.daysInMonth} days'),
                       if (pick.extra > 0)
-                        row('Extra money', signedPeso(pick.extra), good,
+                        row('Extra money', plusMinusPeso(pick.extra), good,
                             'Came in this day'),
-                      row('Bills and loans', signedPeso(-pick.fixed), bad,
+                      row('Bills and loans', plusMinusPeso(-pick.fixed), bad,
                           '${peso(r.fixedMonthly)} a month ÷ ${r.daysInMonth} days'),
-                      row('Spent', signedPeso(-pick.spent), bad),
+                      row('Spent', plusMinusPeso(-pick.spent), bad),
                     ],
                   ),
                 ),
@@ -241,7 +241,7 @@ class _Bars extends StatelessWidget {
                     button: true,
                     selected: i == picked,
                     label: '${DateFormat('d MMM').format(days[i].day)}: '
-                        '${signedPeso(days[i].net)}',
+                        '${plusMinusPeso(days[i].net)}',
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onPick(i),
