@@ -1230,3 +1230,39 @@ back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
   spend), "Can I buy it?" (`safeAfterSpending` on the typed price), and
   tiles for the last count and today's result. Log mode keeps the Safe to
   spend card, with the Today tile under it.
+
+## 55. v1.33 Financial statements
+
+- **Categories** (`lib/domain/categories.dart`): `ExpenseCategory` (Food,
+  Rent, Utilities, Communication, Transportation, Education and kids,
+  Medical, Household and personal, Recreation, Miscellaneous). Shown as
+  "<label> expense" in statements. `entries.category` (DB v11, TEXT, may
+  be null). `guessCategory` checks the remembered map first (setting
+  `category_memory`, JSON of note key → category), then whole-word store
+  words. Add entry and Check and save show `CategoryPicker` chips for
+  daily and one-time spends; the pick follows the note until you change
+  it, and a change is remembered for that note.
+- **Statements** (`lib/domain/statements.dart`), all pure and tested:
+  - `incomeStatement`: income by source ("Salary income", "Other
+    income"), expenses by category. Bills use their name to guess a
+    category; savings bills and loan payments are left out (a loan
+    payment lowers Loans payable). Unsorted spends are "Not sorted";
+    count-mode spending is "Counted, not sorted".
+  - `cashFlowStatement`: every `EntryType` goes to operating, investing
+    (savings, lending) or financing (loans, borrowing) with its
+    `signedAmount`, so beginning + net change = end cash (cash and
+    accounts, not savings funds).
+  - `balanceSheet` as of a date: cash, each account, savings, receivables;
+    loans payable per loan and payable to people. Net worth change over a
+    month equals net income unless a new loan or a correction landed.
+- **Screen** (`lib/ui/statements_page.dart`): tabs Income / Cash flow /
+  Balance, month arrows, Month/Year on the income statement, a "vs last
+  month" column (green when better; for expenses, down is better),
+  negatives in brackets. Copy for AI (`statementsText`) and Save as PDF
+  (`statementsPdf`, package `pdf`, Inter TTFs so ₱ prints) asking for the
+  PIN first when amounts are hidden.
+- **Dashboard**: Net position now shows net worth and opens the Balance
+  sheet; a Financial statements card shows net income, net change in cash
+  and net worth for the month open, plus a link to the old month page.
+  Copy summary gains an income statement line.
+

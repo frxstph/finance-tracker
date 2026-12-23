@@ -200,8 +200,18 @@ spent, so you see plus days and minus days.
 
 **Waiting:** Weekly backup straight to a Google Drive folder.
 
-**Next big update:** financial statements: Cash flow, Income statement
-and Balance sheet.
+Done in v1.33: financial statements, named the way accounting does.
+Income statement (income minus expenses by category, so you see net
+income or net loss), Statement of cash flows (operating, investing,
+financing, from beginning cash to end cash) and Balance sheet (assets,
+liabilities, net worth). Every line compares to last month; the income
+statement also has a Year view. Copy them for an AI chat or save them
+as a PDF. Spends get an expense category, picked from the store name
+and remembered when you change it. Loan payments aren't expenses: they
+lower Loans payable.
+
+**Next big update:** open. Ideas: share a GCash screenshot straight
+into the app.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
 it).

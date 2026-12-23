@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-const int schemaVersion = 10;
+const int schemaVersion = 11;
 const String databaseFileName = 'finance.db';
 
 const List<String> _schemaV1 = <String>[
@@ -121,6 +121,11 @@ const List<String> _upgradeToV10 = <String>[
   "ALTER TABLE bills ADD COLUMN kept_in TEXT NOT NULL DEFAULT ''",
 ];
 
+/// Version 11: an expense category on entries (for the Income statement).
+const List<String> _upgradeToV11 = <String>[
+  'ALTER TABLE entries ADD COLUMN category TEXT',
+];
+
 /// Opens (and creates on first run) the app database: [fileName] is
 /// "finance.db" for the first book, "finance_<id>.db" for others.
 Future<Database> openAppDatabase({String fileName = databaseFileName}) async {
@@ -160,6 +165,9 @@ Future<Database> openAppDatabase({String fileName = databaseFileName}) async {
         await db.execute(sql);
       }
       for (final sql in _upgradeToV10) {
+        await db.execute(sql);
+      }
+      for (final sql in _upgradeToV11) {
         await db.execute(sql);
       }
     },
@@ -206,6 +214,11 @@ Future<Database> openAppDatabase({String fileName = databaseFileName}) async {
       }
       if (oldVersion < 10) {
         for (final sql in _upgradeToV10) {
+          await db.execute(sql);
+        }
+      }
+      if (oldVersion < 11) {
+        for (final sql in _upgradeToV11) {
           await db.execute(sql);
         }
       }

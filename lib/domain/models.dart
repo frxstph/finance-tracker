@@ -647,6 +647,7 @@ class Entry {
     this.usdAmount,
     this.owed = false,
     this.debtId,
+    this.category,
   });
 
   final int? id;
@@ -654,6 +655,10 @@ class Entry {
 
   /// The debt (Owed) this entry belongs to, or null.
   final int? debtId;
+
+  /// Expense category (`ExpenseCategory.dbValue`) for spending and bills,
+  /// or null when not picked (the statements then guess from the note).
+  final String? category;
 
   /// The account the money came from or went into; null means Cash.
   final int? accountId;
@@ -713,6 +718,8 @@ class Entry {
     bool clearUsd = false,
     bool? owed,
     int? debtId,
+    String? category,
+    bool clearCategory = false,
   }) {
     return Entry(
       id: id ?? this.id,
@@ -730,6 +737,7 @@ class Entry {
       usdAmount: clearUsd ? null : (usdAmount ?? this.usdAmount),
       owed: owed ?? this.owed,
       debtId: debtId ?? this.debtId,
+      category: clearCategory ? null : (category ?? this.category),
     );
   }
 
@@ -750,6 +758,7 @@ class Entry {
       'usd_amount': usdAmount,
       'owed': owed ? 1 : 0,
       'debt_id': debtId,
+      'category': category,
     };
   }
 
@@ -771,6 +780,9 @@ class Entry {
       usdAmount: _intOrNull(map['usd_amount'], 'usd_amount'),
       owed: _int(map['owed'] ?? 0, 'owed') != 0,
       debtId: _intOrNull(map['debt_id'], 'debt_id'),
+      category: map['category'] is String && (map['category'] as String).isNotEmpty
+          ? map['category'] as String
+          : null,
     );
   }
 }

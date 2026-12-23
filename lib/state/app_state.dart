@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -17,6 +18,8 @@ import '../domain/receipt_match.dart';
 import '../domain/reminders.dart';
 import '../domain/bill_schedule.dart';
 import '../domain/calc.dart';
+import '../domain/categories.dart';
+import '../domain/statements.dart';
 import '../domain/csv_export.dart';
 import '../domain/summary.dart';
 import '../domain/weeks.dart';
@@ -937,6 +940,72 @@ class AppState extends ChangeNotifier {
         loans: _loans,
       );
 
+  /// Store or note → category you picked for it (lower case keys).
+  Map<String, String> get categoryMemory {
+    final raw = _settings['category_memory'];
+    if (raw == null || raw.isEmpty) return const <String, String>{};
+    try {
+      final json = jsonDecode(raw);
+      if (json is Map) {
+        return <String, String>{
+          for (final e in json.entries)
+            if (e.value is String) '${e.key}': e.value as String,
+        };
+      }
+    } catch (_) {}
+    return const <String, String>{};
+  }
+
+  /// The category for [note], from what you picked before or the store's
+  /// name; null when it can't tell.
+  ExpenseCategory? suggestCategory(String note) =>
+      guessCategory(note, categoryMemory);
+
+  /// Remembers [category] for [note] ("Jollibee" → Recreation) when it
+  /// isn't what would be picked anyway.
+  Future<void> rememberCategory(String note, ExpenseCategory category) async {
+    final key = categoryKey(note);
+    if (key.isEmpty) return;
+    final memory = Map<String, String>.of(categoryMemory);
+    if (guessCategory(note) == category) {
+      if (memory.remove(key) == null) return;
+    } else {
+      if (memory[key] == category.dbValue) return;
+      memory[key] = category.dbValue;
+    }
+    await _repo.setSetting('category_memory', jsonEncode(memory));
+    _settings = await _repo.settings();
+  }
+
+  /// Income statement from [from] to [to] ("yyyy-MM-dd", both included).
+  IncomeStatement incomeStatementFor(String from, String to) =>
+      incomeStatement(
+        entries: _entries,
+        bills: _bills,
+        incomes: _incomes,
+        from: from,
+        to: to,
+        memory: categoryMemory,
+      );
+
+  CashFlowStatement cashFlowFor(String from, String to) => cashFlowStatement(
+        entries: _entries,
+        bills: _bills,
+        incomes: _incomes,
+        from: from,
+        to: to,
+      );
+
+  /// Balance sheet as of the end of [asOf] ("yyyy-MM-dd").
+  BalanceSheet balanceSheetAt(String asOf) => balanceSheet(
+        entries: _entries,
+        bills: _bills,
+        loans: _loans,
+        debts: _debts,
+        accounts: accounts,
+        asOf: asOf,
+      );
+
   /// The day money was last counted (Count my money), "yyyy-MM-dd".
   String? get lastCountDay => _settings['last_count'];
 
@@ -965,7 +1034,7 @@ class AppState extends ChangeNotifier {
             amount: amount,
             date: dateKey(day),
             accountId: entry.key,
-            note: 'Counted spending',
+            note: countedNote,
             createdAt: created,
           ));
         }

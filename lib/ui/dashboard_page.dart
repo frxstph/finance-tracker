@@ -31,6 +31,7 @@ import '../domain/money.dart';
 import '../data/app_prefs.dart';
 import 'daily_result_page.dart';
 import 'count_money_page.dart';
+import 'statements_page.dart';
 
 /// Home screen. "Today" shows the selected month as recorded; "Plan ahead"
 /// shows where cash and net position land if every expected income arrives
@@ -153,6 +154,7 @@ class _DashboardPageState extends State<DashboardPage> {
               state.budget != null)
             const _BudgetCard(),
           const _NowCards(),
+          const _StatementsCard(),
         ],
         const _CopySummaryButton(),
       ],
@@ -911,17 +913,136 @@ class _NowCards extends StatelessWidget {
         detail: '$leftDetail ›',
         onTap: () => _showLeftToPay(context),
       ),
-      StatCard(
-        label: 'Net position',
-        icon: Icons.balance_outlined,
-        value: peso(s.netPosition),
-        valueColor: _signColor(context, s.netPosition),
-        detail: 'After loans and bills ›',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const MonthPage()),
+      Builder(builder: (context) {
+        final state = AppScope.of(context);
+        final worth = state.balanceSheetAt(_monthEndOrToday(state)).netWorth;
+        return StatCard(
+          label: 'Net position',
+          icon: Icons.balance_outlined,
+          value: peso(worth),
+          valueColor: _signColor(context, worth),
+          detail: 'Balance sheet ›',
+          onTap: () => showStatementsPage(context,
+              tab: 2, month: state.monthKeyValue),
+        );
+      }),
+    ]);
+  }
+}
+
+/// The last day of the month open on Dashboard, or today if sooner.
+String _monthEndOrToday(AppState state) {
+  final m = parseMonthKey(state.monthKeyValue);
+  final last = DateTime(m.year, m.month + 1, 0);
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return dateKey(last.isAfter(today) ? today : last);
+}
+
+/// Financial statements: one line each for the income statement, cash flow
+/// and balance sheet of the month open, each opening its statement.
+class _StatementsCard extends StatelessWidget {
+  const _StatementsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final m = parseMonthKey(state.monthKeyValue);
+    final from = dateKey(m);
+    final to = _monthEndOrToday(state);
+    if (to.compareTo(from) < 0) return const SizedBox.shrink();
+    final income = state.incomeStatementFor(from, to);
+    final cash = state.cashFlowFor(from, to);
+    final worth = state.balanceSheetAt(to).netWorth;
+    Widget row(String title, String hint, int amount, int tab,
+        {bool plus = true}) {
+      return InkWell(
+        onTap: () => showStatementsPage(context,
+            tab: tab, month: state.monthKeyValue),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: Row(children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title,
+                      style: theme.textTheme.bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(hint,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  plus && amount > 0 && !amountsHidden.value
+                      ? '+${peso(amount)}'
+                      : peso(amount),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontFamily: displayFont,
+                    fontFamilyFallback: fontFallback,
+                    fontWeight: FontWeight.w800,
+                    color: _signColor(context, amount),
+                    fontFeatures: tabularFigures,
+                  ),
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
+          ]),
+        ),
+      );
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(children: <Widget>[
+              Icon(Icons.description_outlined, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Financial statements',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                        fontFamily: displayFont,
+                        fontFamilyFallback: fontFallback,
+                        fontWeight: FontWeight.w700)),
+              ),
+              Text(DateFormat('MMMM').format(m),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
+            ]),
+            const SizedBox(height: 8),
+            row('Income statement',
+                income.netIncome >= 0 ? 'Net income' : 'Net loss',
+                income.netIncome, 0),
+            row('Cash flow', 'Net change in cash', cash.netChange, 1),
+            row('Balance sheet', 'Net worth', worth, 2, plus: false),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const MonthPage()),
+                ),
+                child: const Text('Money in and out this month ›'),
+              ),
+            ),
+          ],
         ),
       ),
-    ]);
+    );
   }
 }
 

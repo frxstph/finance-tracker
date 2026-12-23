@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../domain/dates.dart';
 import '../domain/money.dart';
 import 'app_state.dart';
 
@@ -53,6 +54,16 @@ String moneySummaryText(AppState state, {String? bookName, DateTime? now}) {
   }
   line('- Net worth: ${p(state.netWorth)} (money + savings + owed to me '
       '− loans − what I owe people)');
+  final monthStart = DateTime(today.year, today.month);
+  final statement = state.incomeStatementFor(
+      dateKey(monthStart), dateKey(today));
+  final biggest = statement.expenses.take(3).map((l) =>
+      '${l.label} ${p(l.amount)}');
+  line('- Income statement this month: income ${p(statement.totalIncome)}, '
+      'expenses ${p(statement.totalExpenses)}, net income '
+      '${p(statement.netIncome)}'
+      '${biggest.isEmpty ? '' : ' (biggest: ${biggest.join(', ')})'}. '
+      'Loan payments are not counted as expenses.');
 
   // Coming up.
   final dues = <String>[

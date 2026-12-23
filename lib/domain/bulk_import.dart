@@ -2,6 +2,7 @@ import 'dates.dart';
 import 'models.dart';
 import 'receipt_match.dart';
 import 'receipt_parser.dart';
+import 'categories.dart';
 
 /// One photo in "Choose photos" (several at once), before it becomes an
 /// entry. Starts from what was read and holds the person's fixes.
@@ -50,6 +51,10 @@ class ImportDraft {
 
   /// Lent: when they should pay it back ("yyyy-MM-dd"), optional.
   String? dueDate;
+
+  /// Expense category for a spend (picked from the store until changed).
+  ExpenseCategory? category;
+  bool categoryAuto = true;
 
   /// A transfer to a named person: Check and save asks what it was.
   bool get asksKind => guess.isPersonTransfer;

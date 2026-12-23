@@ -8,6 +8,7 @@ import '../domain/dates.dart';
 import '../domain/money.dart';
 import '../domain/models.dart';
 import '../domain/calc.dart';
+import '../domain/categories.dart';
 import '../domain/receipt_match.dart';
 import '../domain/receipt_parser.dart';
 import '../domain/receipt_transfer.dart';
@@ -17,6 +18,7 @@ import 'theme.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'privacy.dart';
+import 'widgets/category_picker.dart';
 
 /// "Choose photos" with several picked: reads each photo on the phone,
 /// then "Check before adding" lists them with what was found and what needs
@@ -78,7 +80,7 @@ class _ImportPageState extends State<ImportPage> {
                     ids),
             accountHint: from?.hint,
             toAccountId: matchToAccount(guess.transfer, state.accounts),
-          )));
+          )..category = state.suggestCategory(guess.store ?? '')));
     }
     if (!mounted) return;
     _review(setDefaults: true);
@@ -194,6 +196,10 @@ class _ImportPageState extends State<ImportPage> {
               loanId: _drafts[i].loanId,
               billId: _drafts[i].billId,
               accountId: _drafts[i].accountId,
+              category: _drafts[i].type == EntryType.daily ||
+                      _drafts[i].type == EntryType.oneTime
+                  ? _drafts[i].category?.dbValue
+                  : null,
               createdAt: now,
             ),
         ],
@@ -238,6 +244,12 @@ class _ImportPageState extends State<ImportPage> {
           case TransferKind.spend:
           case null:
             break;
+        }
+      }
+      for (final i in plain) {
+        final d = _drafts[i];
+        if (!d.categoryAuto && d.category != null && d.note.trim().isNotEmpty) {
+          await state.rememberCategory(d.note, d.category!);
         }
       }
     } catch (e) {
@@ -810,6 +822,8 @@ class _FixSheetState extends State<_FixSheet> {
   late int? _debtId = widget.draft.debtId;
   late int? _toAccountId = widget.draft.toAccountId;
   late String? _dueDate = widget.draft.dueDate;
+  late ExpenseCategory? _category = widget.draft.category;
+  late bool _categoryAuto = widget.draft.categoryAuto;
   String? _amountError;
 
   ImportDraft get _d => widget.draft;
@@ -919,7 +933,9 @@ class _FixSheetState extends State<_FixSheet> {
       ..kind = _kind
       ..debtId = _kind == TransferKind.paidBack ? _debtId : null
       ..toAccountId = _toAccountId
-      ..dueDate = _kind == TransferKind.lent ? _dueDate : null;
+      ..dueDate = _kind == TransferKind.lent ? _dueDate : null
+      ..category = _category
+      ..categoryAuto = _categoryAuto;
     Navigator.of(context).pop(result);
   }
 
@@ -1175,11 +1191,29 @@ class _FixSheetState extends State<_FixSheet> {
   List<Widget> _noteField() {
     final fromReceipt = _d.guess.store != null &&
         _note.text.trim() == _d.guess.store;
+    final spend = _type == EntryType.daily || _type == EntryType.oneTime;
     return <Widget>[
+      if (spend) ...<Widget>[
+        const SizedBox(height: 14),
+        CategoryPicker(
+          value: _category,
+          pickedFrom: _categoryAuto && _note.text.trim().isNotEmpty
+              ? _note.text.trim()
+              : null,
+          onChanged: (c) => setState(() {
+            _category = c;
+            _categoryAuto = false;
+          }),
+        ),
+      ],
       const SizedBox(height: 14),
       TextField(
         controller: _note,
-        onChanged: (_) => setState(() {}),
+        onChanged: (text) => setState(() {
+          if (_categoryAuto) {
+            _category = AppScope.read(context).suggestCategory(text);
+          }
+        }),
         decoration: InputDecoration(
           labelText: 'Note',
           border: const OutlineInputBorder(),

@@ -10,6 +10,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/receipt_match.dart';
 import '../domain/receipt_parser.dart';
+import '../domain/categories.dart';
 import '../domain/recent.dart';
 import '../domain/receipt_transfer.dart';
 import '../state/app_state.dart';
@@ -19,6 +20,7 @@ import 'widgets/photo_section.dart';
 import 'widgets/picker_field.dart';
 import 'widgets/type_selector.dart';
 import 'widgets/save_pulse.dart';
+import 'widgets/category_picker.dart';
 import 'widgets/keycap_pad.dart';
 import '../domain/calc.dart';
 
@@ -73,6 +75,21 @@ class _QuickAddPageState extends State<QuickAddPage> {
 
   /// The account was read from the receipt and not changed since.
   bool _accountFromReceipt = false;
+
+  /// Expense category for daily and one-time spends. While [_categoryAuto],
+  /// it follows the note ("Jollibee" → Food).
+  ExpenseCategory? _category;
+  bool _categoryAuto = true;
+  bool _categoryInit = false;
+
+  bool get _isSpend =>
+      _type == EntryType.daily || _type == EntryType.oneTime;
+
+  void _followNote() {
+    if (!_categoryAuto || !mounted) return;
+    final next = AppScope.read(context).suggestCategory(_note.text);
+    setState(() => _category = next);
+  }
 
   /// The "Again?" chip you tapped, by note.
   String? _againNote;
@@ -159,6 +176,18 @@ class _QuickAddPageState extends State<QuickAddPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_categoryInit) {
+      _categoryInit = true;
+      final from = widget.existing ?? widget.copyOf;
+      final saved = ExpenseCategory.fromDb(from?.category);
+      if (saved != null) {
+        _category = saved;
+        _categoryAuto = false;
+      } else {
+        _category = AppScope.read(context).suggestCategory(_note.text);
+      }
+      _note.addListener(_followNote);
+    }
     if (!_usualDone) {
       _usualDone = true;
       final state = AppScope.read(context);
@@ -227,6 +256,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
   @override
   void dispose() {
     _amount.dispose();
+    _note.removeListener(_followNote);
     _note.dispose();
     super.dispose();
   }
@@ -317,7 +347,13 @@ class _QuickAddPageState extends State<QuickAddPage> {
       accountId: _accountId,
       usdAmount: usd ? typed : null,
       debtId: existing?.debtId,
+      category: _isSpend ? _category?.dbValue : existing?.category,
     );
+    // You changed the category: remember it for this store or note.
+    if (_isSpend && !_categoryAuto && _category != null &&
+        _note.text.trim().isNotEmpty) {
+      await state.rememberCategory(_note.text, _category!);
+    }
 
     setState(() => _saving = true);
     try {
@@ -420,6 +456,19 @@ class _QuickAddPageState extends State<QuickAddPage> {
               border: OutlineInputBorder(),
             ),
           ),
+          if (_isSpend) ...<Widget>[
+            const SizedBox(height: 14),
+            CategoryPicker(
+              value: _category,
+              pickedFrom: _categoryAuto && _note.text.trim().isNotEmpty
+                  ? _note.text.trim()
+                  : null,
+              onChanged: (c) => setState(() {
+                _category = c;
+                _categoryAuto = false;
+              }),
+            ),
+          ],
           const SizedBox(height: 8),
           ListTile(
             contentPadding: EdgeInsets.zero,
