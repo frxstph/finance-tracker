@@ -1168,3 +1168,20 @@ back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
 - **Theme cards.** Settings › Look shows three small pictures of the app
   (light, dark, half and half for Phone) with the selected outline and
   check badge from the type tiles.
+
+## 52. v1.30 Privacy everywhere and the money summary
+
+- **Eye on every tab.** `HomeShell._actions()` puts the eye first on all
+  four tabs. Showing amounts goes through `confirmShowAmounts`
+  (`privacy_gate.dart`): biometrics if on, else the PIN, only when the app
+  lock is on. Hiding never asks.
+- **Widget.** `DeviceSync.widgetData()` sends ₱•••• as the big number while
+  `amountsHidden` is on; the eye calls `refreshView()`, which re-pushes.
+- **Import summary.** The "Added N entries" page uses `peso()`.
+- **Money summary.** `moneySummaryText` (`state/money_summary.dart`) builds
+  plain text for an AI chat: money per account, Safe to spend, due before
+  payday, net worth, upcoming dues, income, regular bills, loans, people,
+  the month shown and the budget. Dashboard's "Copy my money summary" puts
+  it on the clipboard (asks for the PIN first while hidden).
+- **Buttons.** Side-by-side Outlined + Filled rows are 2:3 and their label
+  scales down instead of wrapping (large font sizes).

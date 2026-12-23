@@ -180,6 +180,11 @@ notification closes when you tap Add a spend), a cheer from Coin pal when
 last month's everyday spending stayed under budget, and picture cards for
 Light / Dark / Phone.
 
+Done in v1.30: the eye on every tab and on the home screen widget,
+fingerprint or PIN to show hidden amounts (when the app lock is on),
+"Copy my money summary" on Dashboard to paste into an AI chat, and
+buttons that no longer wrap their words with large text.
+
 **Waiting:** Weekly backup straight to a Google Drive folder.
 
 **Next big update:** financial statements: Cash flow, Income statement

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../domain/models.dart';
@@ -22,6 +23,10 @@ import 'widgets/parallax_header.dart';
 import 'widgets/pinned_month_bar.dart';
 import 'widgets/tab_scroll.dart';
 import 'privacy.dart';
+import 'widgets/dialogs.dart';
+import 'privacy_gate.dart';
+import '../state/books_controller.dart';
+import '../state/money_summary.dart';
 
 /// Home screen. "Today" shows the selected month as recorded; "Plan ahead"
 /// shows where cash and net position land if every expected income arrives
@@ -138,8 +143,54 @@ class _DashboardPageState extends State<DashboardPage> {
             const _BudgetCard(),
           const _NowCards(),
         ],
+        const _CopySummaryButton(),
       ],
         ),
+      ),
+    );
+  }
+}
+
+/// Copies a plain-text money summary to paste into an AI chat. Asks for
+/// the fingerprint or PIN first while amounts are hidden.
+class _CopySummaryButton extends StatelessWidget {
+  const _CopySummaryButton();
+
+  Future<void> _copy(BuildContext context) async {
+    if (amountsHidden.value && !await confirmShowAmounts(context)) return;
+    if (!context.mounted) return;
+    final text = moneySummaryText(
+      AppScope.read(context),
+      bookName: BooksScope.read(context).active.name,
+    );
+    await Clipboard.setData(ClipboardData(text: text));
+    HapticFeedback.lightImpact();
+    if (context.mounted) {
+      showMessage(context, 'Copied. Paste it into an AI chat.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        children: <Widget>[
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: () => _copy(context),
+            icon: const Icon(Icons.content_copy, size: 18),
+            label: const Text('Copy my money summary'),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Paste it into an AI chat so it knows where you stand.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }

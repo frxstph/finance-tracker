@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -23,6 +24,7 @@ import 'quick_add_page.dart';
 import 'scan_camera_page.dart';
 import 'theme.dart';
 import 'privacy.dart';
+import 'privacy_gate.dart';
 import 'settings_page.dart';
 import 'setup_page.dart';
 import 'widgets/celebration.dart';
@@ -192,8 +194,12 @@ class _HomeShellState extends State<HomeShell>
     await showSetupPage(context);
   }
 
-  /// The eye: hide or show amounts on every screen.
-  void _toggleHidden() {
+  /// The eye: hide or show amounts on every screen (and the widget).
+  /// Showing them asks for the fingerprint or PIN when the lock is on.
+  Future<void> _toggleHidden() async {
+    if (amountsHidden.value && !await confirmShowAmounts(context)) return;
+    if (!mounted) return;
+    HapticFeedback.selectionClick();
     amountsHidden.value = !amountsHidden.value;
     AppScope.read(context).refreshView();
     setState(() {});
@@ -256,16 +262,17 @@ class _HomeShellState extends State<HomeShell>
   }
 
   List<Widget> _actions() {
-    if (_index != 0) return const <Widget>[];
     final hidden = amountsHidden.value;
+    final eye = IconButton(
+      tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+      isSelected: hidden,
+      icon: const Icon(Icons.visibility_outlined),
+      selectedIcon: const Icon(Icons.visibility_off_outlined),
+      onPressed: _toggleHidden,
+    );
+    if (_index != 0) return <Widget>[eye, const SizedBox(width: 4)];
     return <Widget>[
-      IconButton(
-        tooltip: hidden ? 'Show amounts' : 'Hide amounts',
-        isSelected: hidden,
-        icon: const Icon(Icons.visibility_outlined),
-        selectedIcon: const Icon(Icons.visibility_off_outlined),
-        onPressed: _toggleHidden,
-      ),
+      eye,
       IconButton(
         tooltip: 'Calculator',
         icon: const Icon(Icons.calculate_outlined),

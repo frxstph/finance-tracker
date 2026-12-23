@@ -147,7 +147,10 @@ class _BudgetSheetState extends State<_BudgetSheet> {
                       onPressed: _saving ? null : () => _save(remove: true),
                       style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(48)),
-                      child: const Text('No budget'),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('No budget', maxLines: 1, softWrap: false),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),

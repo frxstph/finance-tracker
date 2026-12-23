@@ -12,6 +12,7 @@ import '../state/app_state.dart';
 import 'theme.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
+import 'privacy.dart';
 
 /// "Choose photos" with several picked: reads each photo on the phone,
 /// then "Check before adding" lists them with what was found and what needs
@@ -867,11 +868,16 @@ class _FixSheetState extends State<_FixSheet> {
             Row(
               children: <Widget>[
                 Expanded(
+                  flex: 2,
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52)),
+                        minimumSize: const Size.fromHeight(52),
+                        padding: const EdgeInsets.symmetric(horizontal: 12)),
                     onPressed: () => _done(_FixResult.leaveOut),
-                    child: const Text('Leave it out'),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Leave it out', maxLines: 1, softWrap: false),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -975,7 +981,7 @@ class _SummaryPageState extends State<_SummaryPage> {
           ),
         );
     Widget money(int c) => Text(
-          formatPeso(-c),
+          peso(-c),
           style: theme.textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.w600, color: debtColor(context)),
         );
@@ -1004,7 +1010,7 @@ class _SummaryPageState extends State<_SummaryPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${formatPeso(-total)} spent, '
+                '${peso(-total)} spent, '
                 '${_shortRange(widget.first, widget.last)}',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge?.copyWith(
@@ -1049,14 +1055,14 @@ class _SummaryPageState extends State<_SummaryPage> {
                               color: theme.colorScheme.onSurfaceVariant)),
                       const SizedBox(height: 6),
                       Text(
-                        'Cash on hand ${formatPeso(widget.cashBefore)} → '
-                        '${formatPeso(state.cashNow)}',
+                        'Cash on hand ${peso(widget.cashBefore)} → '
+                        '${peso(state.cashNow)}',
                         style: theme.textTheme.bodyLarge,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Safe to spend ${formatPeso(safeNow)} a day '
-                        '(was ${formatPeso(widget.safeBefore)})',
+                        'Safe to spend ${peso(safeNow)} a day '
+                        '(was ${peso(widget.safeBefore)})',
                         style: theme.textTheme.bodyLarge,
                       ),
                     ],
@@ -1072,11 +1078,16 @@ class _SummaryPageState extends State<_SummaryPage> {
             child: Row(
               children: <Widget>[
                 Expanded(
+                  flex: 2,
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(54)),
+                        minimumSize: const Size.fromHeight(54),
+                        padding: const EdgeInsets.symmetric(horizontal: 12)),
                     onPressed: _busy ? null : _undo,
-                    child: const Text('Undo all'),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Undo all', maxLines: 1, softWrap: false),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),

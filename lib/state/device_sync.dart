@@ -10,6 +10,7 @@ import '../domain/money.dart';
 import '../domain/reminders.dart';
 import 'app_state.dart';
 import 'lock_controller.dart';
+import '../ui/privacy.dart';
 
 /// Keeps the phone's side up to date: the home screen widget and the
 /// scheduled reminders (due dates, payday nudge, night check-in). Runs a second after anything changes, and
@@ -106,7 +107,8 @@ class DeviceSync {
 
   /// What the widget shows: the Safe to spend amount ("₱650" + "a day"),
   /// the date it's from, the next payday (the widget counts the days
-  /// itself) and the next bill or loan payment due. Always shows amounts.
+  /// itself) and the next bill or loan payment due. Amounts show as ₱••••
+  /// while they're hidden in the app (the eye).
   Map<String, Object?> widgetData() {
     final s = state.safeToSpendNow;
     final perDay = s.perDay ~/ 100 * 100;
@@ -135,9 +137,10 @@ class DeviceSync {
       tone = 'green';
     }
     final now = DateTime.now();
+    final hide = amountsHidden.value && big.startsWith(RegExp(r'[-−]?₱'));
     return <String, Object?>{
       'title': title,
-      'big': big,
+      'big': hide ? hiddenPeso : big,
       'suffix': suffix,
       'tone': tone,
       'payday': s.paydayName == null
