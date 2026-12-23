@@ -1185,3 +1185,27 @@ back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
   it on the clipboard (asks for the PIN first while hidden).
 - **Buttons.** Side-by-side Outlined + Filled rows are 2:3 and their label
   scales down instead of wrapping (large font sizes).
+
+## 53. v1.31 Better scan
+
+- **Reading transfers.** `domain/receipt_transfer.dart`: `findTransfer`
+  (a "Transfer to / Sent to / Recipient" label, then the first line that
+  reads like a name, skipping bank lines and account numbers; the bank
+  line becomes `recipientBank`). `parseReceipt` stores it on the guess and
+  uses the person as the store.
+- **From account.** `sourceLines` are the "sent via / paid with / paid: /
+  transfer from" lines (and the line under). `matchAccount` checks them
+  first, else an account named exactly once anywhere that isn't where the
+  money went. `matchToAccount` finds the receiving bank among your
+  accounts. Add entry (single store scan) and Check and save both use it;
+  otherwise the usual account.
+- **Bills.** `matchPayment` ignores source lines, and a transfer to a
+  person matches only by its recipient, so "Sent via BPI" no longer picks
+  a bill called BPI.
+- **What was this?** `ImportDraft.kind` (`TransferKind`: spend, lent,
+  paidBack, own) is needed before a person transfer can be added
+  (`reviewDrafts` marks it Needs a fix). Saving: spend → an entry with its
+  account; lent → `addDebt` (Owed to me, optional pay-back date); paid back
+  → `payDebt` on the picked I owe item; own → `transferMoney`. Each keeps
+  the receipt photo; Undo all removes the entries and the new Owed items.
+  A single scan of a transfer opens Check and save for that one photo.

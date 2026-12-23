@@ -4,6 +4,10 @@
 ///
 /// Nothing here is trusted blindly: the Check and save screen shows every
 /// guess for the person to confirm or fix.
+library;
+
+import 'receipt_transfer.dart';
+
 class ReceiptGuess {
   const ReceiptGuess({
     this.amount,
@@ -14,7 +18,12 @@ class ReceiptGuess {
     this.dateGuessed = false,
     this.lines = const <String>[],
     this.error,
+    this.transfer,
   });
+
+  /// Set when it reads like a transfer to a person or account: who it went
+  /// to. Check and save then asks what it was.
+  final TransferInfo? transfer;
 
   /// Total in centavos, or null when no total could be found.
   final int? amount;
@@ -40,6 +49,9 @@ class ReceiptGuess {
 
   /// Why reading failed, when it did.
   final String? error;
+
+  /// A transfer to a named person or account.
+  bool get isPersonTransfer => transfer?.recipient != null;
 
   bool get isEmpty => amount == null && date == null && store == null;
 
@@ -392,10 +404,13 @@ ReceiptGuess parseReceipt(List<String> lines, {DateTime? today}) {
   final day = today ?? DateTime.now();
   final amount = findTotal(clean);
   final date = findDate(clean, day);
+  final transfer = findTransfer(clean);
   return ReceiptGuess(
     amount: amount,
     date: date,
-    store: findStore(clean),
+    // A transfer's "store" is the person it went to.
+    store: transfer?.recipient ?? findStore(clean),
+    transfer: transfer,
     reference: findReference(clean),
     amountGuessed: amount != null && labelledTotal(clean) == null,
     dateGuessed: date != null && !hasFullDate(clean, day),

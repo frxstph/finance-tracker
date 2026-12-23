@@ -7,7 +7,11 @@ import '../domain/bulk_import.dart';
 import '../domain/dates.dart';
 import '../domain/money.dart';
 import '../domain/models.dart';
+import '../domain/calc.dart';
 import '../domain/receipt_match.dart';
+import '../domain/receipt_parser.dart';
+import '../domain/receipt_transfer.dart';
+import '../domain/recent.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
 import 'widgets/amount_field.dart';
@@ -19,9 +23,12 @@ import 'privacy.dart';
 /// a look. Nothing is saved until "Add N entries"; then a summary with Undo
 /// all. Design: the "Add several receipts" canvas.
 class ImportPage extends StatefulWidget {
-  const ImportPage({super.key, required this.photoPaths});
+  const ImportPage({super.key, required this.photoPaths, this.guesses});
 
   final List<String> photoPaths;
+
+  /// Already read (a single scan of a transfer): skips reading again.
+  final List<ReceiptGuess>? guesses;
 
   @override
   State<ImportPage> createState() => _ImportPageState();
@@ -45,18 +52,43 @@ class _ImportPageState extends State<ImportPage> {
   }
 
   Future<void> _readAll() async {
-    for (final path in widget.photoPaths) {
+    for (var n = 0; n < widget.photoPaths.length; n++) {
       if (_stop || !mounted) break;
-      final guess = await ReceiptReader.read(path);
+      final path = widget.photoPaths[n];
+      final given = widget.guesses;
+      final guess = given != null && n < given.length
+          ? given[n]
+          : await ReceiptReader.read(path);
       if (!mounted) return;
-      final match =
-          matchPayment(guess, AppScope.read(context).paymentCandidates);
-      setState(() => _drafts
-          .add(ImportDraft(photoPath: path, guess: guess, match: match)));
+      final state = AppScope.read(context);
+      final match = matchPayment(guess, state.paymentCandidates);
+      // From: the account the receipt names, else the usual one.
+      final from =
+          matchAccount(guess.lines, state.accounts, transfer: guess.transfer);
+      final ids = <int>{
+        for (final a in state.accounts)
+          if (a.id != null) a.id!,
+      };
+      setState(() => _drafts.add(ImportDraft(
+            photoPath: path,
+            guess: guess,
+            match: match,
+            accountId: from?.id ??
+                usualAccount(state.allEntries, match?.type ?? EntryType.daily,
+                    ids),
+            accountHint: from?.hint,
+            toAccountId: matchToAccount(guess.transfer, state.accounts),
+          )));
     }
     if (!mounted) return;
     _review(setDefaults: true);
     setState(() => _reading = false);
+    // One photo that needs a look: straight to Check and save.
+    if (_drafts.length == 1 && _reviews.first.status != ImportStatus.ready) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fix(0);
+      });
+    }
   }
 
   /// Works out each draft's status. On the first pass (and after a fix) it
@@ -142,26 +174,72 @@ class _ImportPageState extends State<ImportPage> {
     if (picked.isEmpty) return;
     setState(() => _adding = true);
     final cashBefore = state.cashNow;
-    final safeBefore = state.safeToSpendNow.perDay ~/ 100 * 100;
+    final safeBefore = _safeText(state.safeToSpendNow);
     final now = DateTime.now().toIso8601String();
-    final entries = <Entry>[
+    final plain = <int>[
       for (final i in picked)
-        Entry(
-          type: _drafts[i].type,
-          amount: _drafts[i].amount!,
-          note: _drafts[i].note,
-          date: dateKey(_drafts[i].date!),
-          loanId: _drafts[i].loanId,
-          billId: _drafts[i].billId,
-          createdAt: now,
-        ),
+        if (_drafts[i].kind == null || _drafts[i].kind == TransferKind.spend) i,
     ];
-    List<int> ids;
+    final ids = <int>[];
+    final debtIds = <int>[];
     try {
-      ids = await state.addEntries(
-        entries,
-        <String?>[for (final i in picked) _drafts[i].photoPath],
-      );
+      ids.addAll(await state.addEntries(
+        <Entry>[
+          for (final i in plain)
+            Entry(
+              type: _drafts[i].type,
+              amount: _drafts[i].amount!,
+              note: _drafts[i].note,
+              date: dateKey(_drafts[i].date!),
+              loanId: _drafts[i].loanId,
+              billId: _drafts[i].billId,
+              accountId: _drafts[i].accountId,
+              createdAt: now,
+            ),
+        ],
+        <String?>[for (final i in plain) _drafts[i].photoPath],
+      ));
+      for (final i in picked) {
+        final d = _drafts[i];
+        final day = dateKey(d.date!);
+        switch (d.kind) {
+          case TransferKind.lent:
+            debtIds.add(await state.addDebt(
+              Debt(
+                name: d.person,
+                kind: DebtKind.lent,
+                amount: d.amount!,
+                created: day,
+                dueDate: d.dueDate,
+                note: d.note == d.person ? '' : d.note,
+              ),
+              accountId: d.accountId,
+              photoPath: d.photoPath,
+            ));
+          case TransferKind.paidBack:
+            final debt = state.debtById(d.debtId);
+            if (debt != null) {
+              final id = await state.payDebt(debt,
+                  amount: d.amount!,
+                  accountId: d.accountId,
+                  date: day,
+                  photoPath: d.photoPath);
+              if (id != null) ids.add(id);
+            }
+          case TransferKind.own:
+            ids.add(await state.transferMoney(
+              from: d.accountId,
+              to: d.toAccountId,
+              amount: d.amount!,
+              note: d.note,
+              date: day,
+              photoPath: d.photoPath,
+            ));
+          case TransferKind.spend:
+          case null:
+            break;
+        }
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _adding = false);
@@ -169,11 +247,20 @@ class _ImportPageState extends State<ImportPage> {
       return;
     }
     if (!mounted) return;
+    final entries = <Entry>[
+      for (final id in ids)
+        if (state.entryById(id) != null) state.entryById(id)!,
+      for (final e in state.allEntries)
+        if (e.debtId != null && debtIds.contains(e.debtId) &&
+            e.type == EntryType.lent)
+          e,
+    ];
     final dates = <DateTime>[for (final i in picked) _drafts[i].date!]..sort();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => _SummaryPage(
           ids: ids,
+          debtIds: debtIds,
           entries: entries,
           leftOut: _drafts.length - picked.length,
           duplicates: <int>[
@@ -688,8 +775,8 @@ class _DraftRow extends StatelessWidget {
 
 enum _FixResult { save, saveAndNext, leaveOut }
 
-/// One photo big on top (pinch to zoom) with its amount, date, type and
-/// note to fix.
+/// One photo (tap to see it big) with its amount, date, account, type and
+/// note to fix. A transfer to a person also asks what it was.
 class _FixSheet extends StatefulWidget {
   const _FixSheet({
     required this.draft,
@@ -717,7 +804,16 @@ class _FixSheetState extends State<_FixSheet> {
       TextEditingController(text: widget.draft.note);
   late DateTime? _date = widget.draft.date;
   late EntryType _type = widget.draft.type;
+  late int? _accountId = widget.draft.accountId;
+  late String? _accountHint = widget.draft.accountHint;
+  late TransferKind? _kind = widget.draft.kind;
+  late int? _debtId = widget.draft.debtId;
+  late int? _toAccountId = widget.draft.toAccountId;
+  late String? _dueDate = widget.draft.dueDate;
   String? _amountError;
+
+  ImportDraft get _d => widget.draft;
+  String get _first => _d.person.split(' ').first;
 
   @override
   void dispose() {
@@ -736,6 +832,65 @@ class _FixSheetState extends State<_FixSheet> {
       helpText: 'Date on the receipt',
     );
     if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _pickDue() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 7)),
+      firstDate: now,
+      lastDate: DateTime(now.year + 3),
+      helpText: 'Pay back by',
+    );
+    if (picked != null) setState(() => _dueDate = dateKey(picked));
+  }
+
+  void _showPhoto() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: InteractiveViewer(
+                maxScale: 6,
+                child: Image.file(File(_d.photoPath), fit: BoxFit.contain),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: SafeArea(
+                child: IconButton.filledTonal(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _pickKind(TransferKind k, AppState state) {
+    setState(() {
+      _kind = k;
+      if (k == TransferKind.paidBack && _debtId == null) {
+        // The I owe item with this person's name, if there's one.
+        final name = _d.person.toLowerCase();
+        for (final debt in state.openDebts(toMe: false)) {
+          final n = debt.name.toLowerCase();
+          if (n == name || name.startsWith(n.split(' ').first)) {
+            _debtId = debt.id;
+            break;
+          }
+        }
+      }
+    });
   }
 
   void _done(_FixResult result) {
@@ -758,16 +913,298 @@ class _FixSheetState extends State<_FixSheet> {
       ..amount = amount
       ..date = _date
       ..type = _type
-      ..note = _note.text.trim();
+      ..note = _note.text.trim()
+      ..accountId = _accountId
+      ..accountHint = _accountHint
+      ..kind = _kind
+      ..debtId = _kind == TransferKind.paidBack ? _debtId : null
+      ..toAccountId = _toAccountId
+      ..dueDate = _kind == TransferKind.lent ? _dueDate : null;
     Navigator.of(context).pop(result);
+  }
+
+  Widget _label(String text, {String? tag}) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          Text(text,
+              style: theme.textTheme.labelLarge
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          if (tag != null) _FoundTag(text: tag),
+        ],
+      ),
+    );
+  }
+
+  Widget _accountChips(AppState state, int? selected, ValueChanged<int?> pick) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: <Widget>[
+        ChoiceChip(
+          label: const Text('Cash'),
+          selected: selected == null,
+          onSelected: (_) => pick(null),
+        ),
+        for (final a in state.accounts)
+          if (a.id != null)
+            ChoiceChip(
+              label: Text(a.name),
+              selected: selected == a.id,
+              onSelected: (_) => pick(a.id),
+            ),
+      ],
+    );
+  }
+
+  Widget _kindTile(TransferKind k, IconData icon, String title, String sub,
+      AppState state) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final on = _kind == k;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: InkWell(
+        onTap: () => _pickKind(k, state),
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.passthrough,
+          children: <Widget>[
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              constraints: const BoxConstraints(minHeight: 62),
+              padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+              decoration: BoxDecoration(
+                color: on ? scheme.secondaryContainer : scheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: on ? scheme.primary : scheme.outlineVariant,
+                  width: on ? 2 : 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Icon(icon, size: 20,
+                          color: on ? scheme.primary : scheme.onSurface),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(title,
+                            style: theme.textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(sub,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            if (on)
+              Positioned(
+                top: -6,
+                right: -6,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: scheme.surface, width: 2),
+                  ),
+                  child: Icon(Icons.check, size: 13, color: scheme.onPrimary),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _kindDetails(AppState state) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    switch (_kind) {
+      case null:
+        return <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 10, left: 4),
+            child: Text('Pick one to finish.', style: muted),
+          ),
+        ];
+      case TransferKind.spend:
+        return <Widget>[..._typeChips(), ..._noteField()];
+      case TransferKind.lent:
+        return <Widget>[
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text.rich(TextSpan(children: <InlineSpan>[
+                TextSpan(
+                    text: _d.person,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                const TextSpan(text: ' goes to '),
+                const TextSpan(
+                    text: 'Owed › Owed to me',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                const TextSpan(text: '. Tap Collect when they pay you back.'),
+              ])),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              alignment: Alignment.centerLeft,
+            ),
+            onPressed: _pickDue,
+            icon: const Icon(Icons.event_outlined),
+            label: Text(_dueDate == null
+                ? 'Pay back by (optional)'
+                : 'Pay back by ${shortDayLabel(DateTime.parse(_dueDate!))}'),
+          ),
+        ];
+      case TransferKind.paidBack:
+        final owed = state.openDebts(toMe: false);
+        if (owed.isEmpty) {
+          return <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 12, left: 4),
+              child: Text(
+                  'Nothing in Owed › I owe yet. Add it there first, or pick '
+                  'another option.',
+                  style: muted),
+            ),
+          ];
+        }
+        final picked = state.debtById(_debtId);
+        final amount = parseCentavos(_amount.text) ?? 0;
+        return <Widget>[
+          _label('Who did you pay back?'),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: <Widget>[
+                for (var i = 0; i < owed.length; i++) ...<Widget>[
+                  if (i > 0) const Divider(height: 1, indent: 52),
+                  ListTile(
+                    leading: Icon(
+                      _debtId == owed[i].id
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      color: _debtId == owed[i].id
+                          ? theme.colorScheme.primary
+                          : null,
+                    ),
+                    title: Text(owed[i].name),
+                    subtitle: Text(
+                        '${peso(state.debtLeftOf(owed[i]))} left'),
+                    onTap: () => setState(() => _debtId = owed[i].id),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (picked != null && amount > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, left: 4),
+              child: Text(
+                state.debtLeftOf(picked) - amount <= 0
+                    ? 'That pays ${picked.name.split(' ').first} back in full.'
+                    : '${peso(state.debtLeftOf(picked) - amount)} left after '
+                        'this.',
+                style: muted,
+              ),
+            ),
+        ];
+      case TransferKind.own:
+        final to = matchToAccount(_d.guess.transfer, state.accounts);
+        final toName = _d.guess.transfer?.recipientBank;
+        return <Widget>[
+          _label('To',
+              tag: to != null && toName != null ? '$toName on the receipt' : null),
+          _accountChips(
+              state, _toAccountId, (id) => setState(() => _toAccountId = id)),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 4),
+            child: Text('Not counted as spending.', style: muted),
+          ),
+        ];
+    }
+  }
+
+  List<Widget> _typeChips() => <Widget>[
+        _label('Type'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: <Widget>[
+            if (_d.match != null && !_d.asksKind)
+              ChoiceChip(
+                label: Text(_d.match!.label),
+                selected: _type == _d.match!.type,
+                onSelected: (_) => setState(() => _type = _d.match!.type),
+              ),
+            ChoiceChip(
+              label: const Text('Daily'),
+              selected: _type == EntryType.daily,
+              onSelected: (_) => setState(() => _type = EntryType.daily),
+            ),
+            ChoiceChip(
+              label: const Text('One-time'),
+              selected: _type == EntryType.oneTime,
+              onSelected: (_) => setState(() => _type = EntryType.oneTime),
+            ),
+          ],
+        ),
+      ];
+
+  List<Widget> _noteField() {
+    final fromReceipt = _d.guess.store != null &&
+        _note.text.trim() == _d.guess.store;
+    return <Widget>[
+      const SizedBox(height: 14),
+      TextField(
+        controller: _note,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: 'Note',
+          border: const OutlineInputBorder(),
+          suffixIcon: fromReceipt
+              ? const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: _FoundTag(text: 'From the receipt'),
+                )
+              : null,
+          suffixIconConstraints: const BoxConstraints(minHeight: 0),
+        ),
+      ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final state = AppScope.of(context);
     final noDate = _date == null;
     final (warnBg, warnFg) =
         _statusColors(ImportStatus.needsFix, theme.brightness);
+    final needsKind = _d.asksKind && _kind == null;
+    final needsDebt = _kind == TransferKind.paidBack && _debtId == null;
+    final blocked = needsKind || needsDebt;
     return Padding(
       padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -781,30 +1218,45 @@ class _FixSheetState extends State<_FixSheet> {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 4),
-            Center(
-                child: _StatusPill(
-                    status: widget.review.status, text: widget.review.reason)),
             const SizedBox(height: 12),
-            Container(
-              height: 240,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InteractiveViewer(
-                maxScale: 5,
-                child: Image.file(File(widget.draft.photoPath),
-                    fit: BoxFit.contain),
-              ),
+            Row(
+              children: <Widget>[
+                Semantics(
+                  button: true,
+                  label: 'See the photo big',
+                  child: GestureDetector(
+                    onTap: _showPhoto,
+                    child: Container(
+                      width: 104,
+                      height: 136,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.file(File(_d.photoPath),
+                          fit: BoxFit.cover, alignment: Alignment.topCenter),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      _StatusPill(
+                          status: widget.review.status,
+                          text: widget.review.reason),
+                      const SizedBox(height: 6),
+                      Text('Tap the photo to see it big.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text('Pinch the photo to zoom.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             AmountField(
               controller: _amount,
               label: 'Amount',
@@ -812,12 +1264,6 @@ class _FixSheetState extends State<_FixSheet> {
               onChanged: (_) => setState(() => _amountError = null),
             ),
             const SizedBox(height: 12),
-            Text(
-              noDate ? 'Date · couldn’t read it' : 'Date',
-              style: theme.textTheme.labelLarge
-                  ?.copyWith(color: noDate ? warnFg : null),
-            ),
-            const SizedBox(height: 4),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
@@ -832,38 +1278,45 @@ class _FixSheetState extends State<_FixSheet> {
                   ? 'Pick the date on the receipt'
                   : shortDayLabel(_date!)),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: <Widget>[
-                if (widget.draft.match != null)
-                  ChoiceChip(
-                    label: Text(widget.draft.match!.label),
-                    selected: _type == widget.draft.match!.type,
-                    onSelected: (_) =>
-                        setState(() => _type = widget.draft.match!.type),
+            _label('From', tag: _accountHint),
+            _accountChips(state, _accountId, (id) => setState(() {
+                  _accountId = id;
+                  _accountHint = null;
+                })),
+            if (_d.asksKind) ...<Widget>[
+              _label('What was this?'),
+              // Two by two; tiles in a row share the taller one's height.
+              for (final pair in <List<Widget>>[
+                <Widget>[
+                  _kindTile(TransferKind.spend, Icons.shopping_cart_outlined,
+                      'A spend', 'Bought something', state),
+                  _kindTile(TransferKind.lent, Icons.volunteer_activism_outlined,
+                      'Lent to $_first', 'Owed to me', state),
+                ],
+                <Widget>[
+                  _kindTile(TransferKind.paidBack, Icons.handshake_outlined,
+                      'Paid $_first back', 'I owed them', state),
+                  _kindTile(TransferKind.own, Icons.swap_horiz,
+                      'To my own account', 'Moving my money', state),
+                ],
+              ]) ...<Widget>[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Expanded(child: pair[0]),
+                      const SizedBox(width: 8),
+                      Expanded(child: pair[1]),
+                    ],
                   ),
-                ChoiceChip(
-                  label: const Text('Daily'),
-                  selected: _type == EntryType.daily,
-                  onSelected: (_) => setState(() => _type = EntryType.daily),
                 ),
-                ChoiceChip(
-                  label: const Text('One-time'),
-                  selected: _type == EntryType.oneTime,
-                  onSelected: (_) => setState(() => _type = EntryType.oneTime),
-                ),
+                const SizedBox(height: 8),
               ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _note,
-              decoration: const InputDecoration(
-                labelText: 'Note',
-                border: OutlineInputBorder(),
-              ),
-            ),
+              ..._kindDetails(state),
+            ] else ...<Widget>[
+              ..._typeChips(),
+              ..._noteField(),
+            ],
             const SizedBox(height: 16),
             Row(
               children: <Widget>[
@@ -886,18 +1339,65 @@ class _FixSheetState extends State<_FixSheet> {
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(52)),
-                    onPressed: () => _done(_FixResult.saveAndNext),
-                    child: const Text('Save and next'),
+                    onPressed:
+                        blocked ? null : () => _done(_FixResult.saveAndNext),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        needsKind
+                            ? 'Pick what this was'
+                            : needsDebt
+                                ? 'Pick who you paid'
+                                : widget.total == 1
+                                    ? 'Save'
+                                    : 'Save and next',
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-            TextButton(
-              onPressed: () => _done(_FixResult.save),
-              child: const Text('Save and go back to the list'),
-            ),
+            if (widget.total > 1)
+              TextButton(
+                onPressed: blocked ? null : () => _done(_FixResult.save),
+                child: const Text('Save and go back to the list'),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "✦ Sent via BPI": what the app read from the receipt.
+class _FoundTag extends StatelessWidget {
+  const _FoundTag({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.auto_awesome, size: 12, color: scheme.primary),
+          const SizedBox(width: 4),
+          Text(text,
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.primary)),
+        ],
       ),
     );
   }
@@ -915,16 +1415,20 @@ class _SummaryPage extends StatefulWidget {
     required this.last,
     required this.cashBefore,
     required this.safeBefore,
+    this.debtIds = const <int>[],
   });
 
   final List<int> ids;
+
+  /// Owed to me items made from transfers (Lent to …); Undo all removes them.
+  final List<int> debtIds;
   final List<Entry> entries;
   final int leftOut;
   final int duplicates;
   final DateTime first;
   final DateTime last;
   final int cashBefore;
-  final int safeBefore;
+  final String safeBefore;
 
   @override
   State<_SummaryPage> createState() => _SummaryPageState();
@@ -937,7 +1441,7 @@ class _SummaryPageState extends State<_SummaryPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove all ${widget.ids.length} entries?'),
+        title: Text('Remove all ${widget.entries.length} entries?'),
         content: const Text('They and their photos are removed, as if you '
             'never added them.'),
         actions: <Widget>[
@@ -954,9 +1458,14 @@ class _SummaryPageState extends State<_SummaryPage> {
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    await AppScope.read(context).deleteEntriesById(widget.ids);
+    final state = AppScope.read(context);
+    await state.deleteEntriesById(widget.ids);
+    for (final id in widget.debtIds) {
+      final d = state.debtById(id);
+      if (d != null) await state.deleteDebt(d);
+    }
     if (!mounted) return;
-    showMessage(context, 'Removed ${widget.ids.length} entries.');
+    showMessage(context, 'Removed ${widget.entries.length} entries.');
     Navigator.of(context).pop();
   }
 
@@ -964,13 +1473,17 @@ class _SummaryPageState extends State<_SummaryPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = AppScope.of(context);
-    final total = widget.entries.fold<int>(0, (s, e) => s + e.amount);
     final daily = widget.entries.where((e) => e.type == EntryType.daily);
     final oneTime = widget.entries.where((e) => e.type == EntryType.oneTime);
     final payments = widget.entries.where((e) =>
         e.type == EntryType.loanPayment || e.type == EntryType.bill);
+    final lent = widget.entries.where((e) => e.type == EntryType.lent);
+    final paidBack = widget.entries.where((e) =>
+        e.type == EntryType.repaid || e.type == EntryType.collected);
+    final moved = widget.entries.where((e) => e.type == EntryType.transfer);
     int sum(Iterable<Entry> es) => es.fold<int>(0, (s, e) => s + e.amount);
-    final safeNow = state.safeToSpendNow.perDay ~/ 100 * 100;
+    final total = sum(daily) + sum(oneTime) + sum(payments);
+    final safeNow = _safeText(state.safeToSpendNow);
     Widget line(String left, Widget right) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
@@ -1010,7 +1523,7 @@ class _SummaryPageState extends State<_SummaryPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${peso(-total)} spent, '
+                '${total > 0 ? '${peso(-total)} spent, ' : ''}'
                 '${_shortRange(widget.first, widget.last)}',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge?.copyWith(
@@ -1030,6 +1543,17 @@ class _SummaryPageState extends State<_SummaryPage> {
                       if (payments.isNotEmpty)
                         line('Loan and bill payments · ${payments.length}',
                             money(sum(payments))),
+                      if (lent.isNotEmpty)
+                        line('Lent · ${lent.length} (in Owed)',
+                            money(sum(lent))),
+                      if (paidBack.isNotEmpty)
+                        line('Paid back · ${paidBack.length}',
+                            money(sum(paidBack))),
+                      if (moved.isNotEmpty)
+                        line('Moved to my accounts · ${moved.length}',
+                            Text(peso(sum(moved)),
+                                style: theme.textTheme.bodyLarge
+                                    ?.copyWith(fontWeight: FontWeight.w600))),
                       if (widget.leftOut > 0)
                         line(
                           'Left out · ${widget.leftOut}'
@@ -1061,8 +1585,7 @@ class _SummaryPageState extends State<_SummaryPage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Safe to spend ${peso(safeNow)} a day '
-                        '(was ${peso(widget.safeBefore)})',
+                        'Safe to spend $safeNow (was ${widget.safeBefore})',
                         style: theme.textTheme.bodyLarge,
                       ),
                     ],
@@ -1109,3 +1632,8 @@ class _SummaryPageState extends State<_SummaryPage> {
     );
   }
 }
+
+/// "₱1,240 a day" or "₱21,099 short", for What changed.
+String _safeText(SafeToSpend s) => s.short
+    ? '${peso(-s.budget ~/ 100 * 100)} short'
+    : '${peso(s.perDay ~/ 100 * 100)} a day';

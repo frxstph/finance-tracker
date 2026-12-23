@@ -185,6 +185,12 @@ fingerprint or PIN to show hidden amounts (when the app lock is on),
 "Copy my money summary" on Dashboard to paste into an AI chat, and
 buttons that no longer wrap their words with large text.
 
+Done in v1.31: better scan. The account comes from the receipt ("Sent via
+BPI", "Paid: GCash"), the note is the store or the person's name, and a
+transfer to a person asks what it was: a spend, lent to them, paid them
+back, or moved to your own account. A bank's name on a receipt no longer
+matches a bill with the same name. Smaller photo; tap it to see it big.
+
 **Waiting:** Weekly backup straight to a Google Drive folder.
 
 **Next big update:** financial statements: Cash flow, Income statement

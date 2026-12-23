@@ -11,6 +11,7 @@ import '../domain/money.dart';
 import '../domain/receipt_match.dart';
 import '../domain/receipt_parser.dart';
 import '../domain/recent.dart';
+import '../domain/receipt_transfer.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
 import 'widgets/dialogs.dart';
@@ -69,6 +70,9 @@ class _QuickAddPageState extends State<QuickAddPage> {
   /// and you haven't changed it.
   bool _accountAuto = false;
   bool _usualDone = false;
+
+  /// The account was read from the receipt and not changed since.
+  bool _accountFromReceipt = false;
 
   /// The "Again?" chip you tapped, by note.
   String? _againNote;
@@ -157,7 +161,19 @@ class _QuickAddPageState extends State<QuickAddPage> {
     super.didChangeDependencies();
     if (!_usualDone) {
       _usualDone = true;
-      if (_isNew) _useUsualAccount(AppScope.read(context));
+      final state = AppScope.read(context);
+      if (_isNew) _useUsualAccount(state);
+      // A scan: the account the receipt names ("Paid: GCash") wins.
+      final scan = widget.scan;
+      if (scan != null) {
+        final from = matchAccount(scan.guess.lines, state.accounts,
+            transfer: scan.guess.transfer);
+        if (from != null) {
+          _accountId = from.id;
+          _accountAuto = false;
+          _accountFromReceipt = true;
+        }
+      }
     }
     // A loan payment with no loan chosen yet: pick the loan when there is
     // only one left to pay, and fill in what's due.
@@ -639,6 +655,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
           onSelected: (_) => setState(() {
             _accountId = id;
             _accountAuto = false;
+            _accountFromReceipt = false;
             final usd = state.accountById(id)?.usd ?? false;
             if (!usd) _usd = false;
             if (usd && widget.existing == null) _usd = true;
@@ -648,7 +665,7 @@ class _QuickAddPageState extends State<QuickAddPage> {
       const SizedBox(height: 16),
       Text(
           '${into ? 'Into' : 'From'}'
-          '${_accountAuto && _accountId != null ? ' · your usual for ${_type.label}' : ''}',
+          '${_accountFromReceipt ? ' · from the receipt' : _accountAuto && _accountId != null ? ' · your usual for ${_type.label}' : ''}',
           style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 6),
       Wrap(

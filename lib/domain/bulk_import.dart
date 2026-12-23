@@ -5,12 +5,57 @@ import 'receipt_parser.dart';
 
 /// One photo in "Choose photos" (several at once), before it becomes an
 /// entry. Starts from what was read and holds the person's fixes.
+/// What a transfer to a person was, picked on Check and save.
+enum TransferKind {
+  /// Bought something from them: a daily or one-time spend.
+  spend,
+
+  /// Lent them money: goes to Owed › Owed to me.
+  lent,
+
+  /// Paid back money you owed them (one of your I owe items).
+  paidBack,
+
+  /// Moved money to another account of yours.
+  own,
+}
+
 class ImportDraft {
-  ImportDraft({required this.photoPath, required this.guess, this.match})
-      : amount = guess.amount,
+  ImportDraft({
+    required this.photoPath,
+    required this.guess,
+    this.match,
+    this.accountId,
+    this.accountHint,
+    this.toAccountId,
+  })  : amount = guess.amount,
         date = guess.date,
         note = guess.store ?? '',
-        type = match?.type ?? EntryType.daily;
+        type = match?.type ??
+            (guess.isPersonTransfer ? EntryType.oneTime : EntryType.daily);
+
+  /// The account it came from (null = Cash), and why it was picked ("Sent
+  /// via BPI"), when the receipt said.
+  int? accountId;
+  String? accountHint;
+
+  /// A transfer to a person asks what it was; null until picked.
+  TransferKind? kind;
+
+  /// Paid back: which I owe item.
+  int? debtId;
+
+  /// To my own account: where it went (null = Cash).
+  int? toAccountId;
+
+  /// Lent: when they should pay it back ("yyyy-MM-dd"), optional.
+  String? dueDate;
+
+  /// A transfer to a named person: Check and save asks what it was.
+  bool get asksKind => guess.isPersonTransfer;
+
+  /// The person on a transfer, or the note.
+  String get person => guess.transfer?.recipient ?? note;
 
   final String photoPath;
   final ReceiptGuess guess;
@@ -27,8 +72,23 @@ class ImportDraft {
   int? get loanId => type == EntryType.loanPayment ? match?.loanId : null;
   int? get billId => type == EntryType.bill ? match?.billId : null;
 
-  /// "Loan payment · GLoan", "Daily", "One-time".
+  /// "Loan payment · GLoan", "Daily", "One-time", "Lent to Maria".
   String get typeLabel {
+    if (asksKind) {
+      final first = person.split(' ').first;
+      switch (kind) {
+        case null:
+          return 'Transfer · say what it was';
+        case TransferKind.lent:
+          return 'Lent to $first';
+        case TransferKind.paidBack:
+          return 'Paid $first back';
+        case TransferKind.own:
+          return 'To my own account';
+        case TransferKind.spend:
+          break;
+      }
+    }
     final m = match;
     if (m != null && type == m.type) return m.label;
     return type == EntryType.oneTime ? 'One-time' : 'Daily';
@@ -63,7 +123,8 @@ const int oldAfterDays = 60;
 
 /// Reviews each of [drafts] (in order) against the others and against
 /// [existing] entries:
-/// - Needs a fix: no amount, no date, or a date in the future
+/// - Needs a fix: no amount, no date, a date in the future, or a transfer
+///   to a person not yet said what it was
 /// - Possible duplicate: same reference as an earlier photo, or same amount
 ///   and date as an earlier photo or as an existing money-out entry
 /// - Check: amount or date was guessed, or the date is over 60 days old
@@ -91,6 +152,21 @@ List<ImportReview> reviewDrafts(
     if (day.isAfter(today)) {
       out.add(const ImportReview(
           ImportStatus.needsFix, 'The date is in the future'));
+      continue;
+    }
+    if (d.asksKind && d.kind == null) {
+      out.add(const ImportReview(
+          ImportStatus.needsFix, 'Say what this transfer was'));
+      continue;
+    }
+    if (d.kind == TransferKind.paidBack && d.debtId == null) {
+      out.add(const ImportReview(
+          ImportStatus.needsFix, 'Pick who you paid back'));
+      continue;
+    }
+    if (d.kind == TransferKind.own && d.toAccountId == d.accountId) {
+      out.add(const ImportReview(
+          ImportStatus.needsFix, 'Pick a different account to move it to'));
       continue;
     }
 

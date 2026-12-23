@@ -149,20 +149,28 @@ class AppState extends ChangeNotifier {
   int get savingsOwedTotal =>
       fundsOwed.fold<int>(0, (sum, b) => sum + fundOf(b).owed);
 
-  /// Moves [amount] from one account to another (null = Cash).
-  Future<void> transferMoney({
+  /// Keeps a copy of a receipt photo with the app's photos; null when
+  /// there's none.
+  Future<String?> _keepPhoto(String? path) async =>
+      path == null ? null : await _photos.importFile(path);
+
+  /// Moves [amount] from one account to another (null = Cash). Returns the
+  /// new entry's id.
+  Future<int> transferMoney({
     required int? from,
     required int? to,
     required int amount,
     int? usdAmount,
     String note = '',
     String? date,
+    String? photoPath,
   }) async {
     if (from == to) {
       throw const ActionNotAllowed('Pick two different accounts.');
     }
     if (amount <= 0) throw const ActionNotAllowed('Enter an amount above ₱0');
-    await _repo.insertEntry(Entry(
+    final photo = await _keepPhoto(photoPath);
+    final id = await _repo.insertEntry(Entry(
       type: EntryType.transfer,
       amount: amount,
       note: note.trim(),
@@ -170,9 +178,11 @@ class AppState extends ChangeNotifier {
       accountId: from,
       toAccountId: to,
       usdAmount: usdAmount,
+      photo: photo,
       createdAt: DateTime.now().toIso8601String(),
     ));
     await _reloadEntries();
+    return id;
   }
 
   /// Takes [amount] out of [fund] into an account (null = Cash). With
@@ -995,7 +1005,7 @@ class AppState extends ChangeNotifier {
 
   /// Adds [debt]. Lent or borrowed money also moves [accountId] (null =
   /// Cash) on the day it started.
-  Future<void> addDebt(Debt debt, {int? accountId}) async {
+  Future<int> addDebt(Debt debt, {int? accountId, String? photoPath}) async {
     if (debt.amount <= 0) {
       throw const ActionNotAllowed('Enter an amount above ₱0');
     }
@@ -1003,7 +1013,8 @@ class AppState extends ChangeNotifier {
       throw const ActionNotAllowed('Enter who it is');
     }
     final type = openingTypeFor(debt);
-    await _repo.insertDebtWithEntry(
+    final photo = type == null ? null : await _keepPhoto(photoPath);
+    final id = await _repo.insertDebtWithEntry(
       debt.copyWith(name: debt.name.trim()),
       opening: type == null
           ? null
@@ -1012,11 +1023,13 @@ class AppState extends ChangeNotifier {
               amount: debt.amount,
               date: debt.created,
               accountId: accountId,
+              photo: photo,
               createdAt: DateTime.now().toIso8601String(),
             ),
     );
     _debts = await _repo.debts();
     await _reloadEntries();
+    return id;
   }
 
   Future<void> updateDebt(Debt debt) async {
@@ -1027,16 +1040,19 @@ class AppState extends ChangeNotifier {
 
   /// Records [amount] collected from (or paid back to) [debt], into or out
   /// of [accountId] (null = Cash).
-  Future<void> payDebt(Debt debt, {
+  /// Returns the new entry's id (null when [debt] isn't saved).
+  Future<int?> payDebt(Debt debt, {
     required int amount,
     int? accountId,
     String? date,
+    String? photoPath,
   }) async {
-    if (debt.id == null) return;
+    if (debt.id == null) return null;
     if (amount <= 0) throw const ActionNotAllowed('Enter an amount above ₱0');
     final type = paymentTypeFor(debt);
     final leftBefore = debtLeftOf(debt);
-    await _repo.insertEntry(Entry(
+    final photo = await _keepPhoto(photoPath);
+    final id = await _repo.insertEntry(Entry(
       type: type,
       amount: amount,
       date: date ?? todayKey(),
@@ -1045,6 +1061,7 @@ class AppState extends ChangeNotifier {
       note: type == EntryType.income || type == EntryType.oneTime
           ? debt.name
           : '',
+      photo: photo,
       createdAt: DateTime.now().toIso8601String(),
     ));
     await _reloadEntries();
@@ -1060,6 +1077,7 @@ class AppState extends ChangeNotifier {
               message: 'You’ve paid ${debt.name} back in full.',
             );
     }
+    return id;
   }
 
   /// Deletes [debt] and everything recorded on it.

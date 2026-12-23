@@ -7,6 +7,7 @@ import '../data/app_prefs.dart';
 import '../data/device_bridge.dart';
 import '../data/receipt_reader.dart';
 import '../domain/receipt_match.dart';
+import '../domain/receipt_parser.dart';
 import '../state/app_state.dart';
 import '../state/books_controller.dart';
 import '../state/lock_controller.dart';
@@ -536,6 +537,19 @@ class _HomeShellState extends State<HomeShell>
         : null;
     if (!mounted) return;
     Navigator.of(context).pop(); // the "Reading" dialog
+    // A transfer to a person: Check and save asks what it was.
+    if (guess.isPersonTransfer) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => ImportPage(
+            photoPaths: <String>[path],
+            guesses: <ReceiptGuess>[guess],
+          ),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,

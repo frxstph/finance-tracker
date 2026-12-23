@@ -1,5 +1,6 @@
 import 'models.dart';
 import 'receipt_parser.dart';
+import 'receipt_transfer.dart';
 
 /// A loan or bill a receipt might be paying.
 class PaymentCandidate {
@@ -76,10 +77,20 @@ PaymentMatch? matchPayment(ReceiptGuess guess, List<PaymentCandidate> candidates
   if (candidates.isEmpty || guess.lines.isEmpty && guess.store == null) {
     return null;
   }
-  final text = <String>[
-    if (guess.store != null) guess.store!,
-    ...guess.lines,
-  ].join('\n').toLowerCase();
+  // Where the money came from ("Sent via BPI") says nothing about what it
+  // paid, so those lines don't count; a transfer to a person only matches
+  // by who it went to.
+  final t = guess.transfer;
+  final source = sourceLines(guess.lines).toSet();
+  final text = (t != null
+          ? <String>[t.recipient ?? '', t.recipientBank ?? '']
+          : <String>[
+              if (guess.store != null) guess.store!,
+              for (final l in guess.lines)
+                if (!source.contains(l.toLowerCase().trim())) l,
+            ])
+      .join('\n')
+      .toLowerCase();
 
   final byName = <PaymentCandidate>[];
   for (final c in candidates) {
