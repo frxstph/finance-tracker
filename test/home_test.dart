@@ -95,6 +95,25 @@ void main() {
       expect(find.text('Pay later'), findsNothing);
     });
 
+    testWidgets('a one-time loan says when to pay it by', (tester) async {
+      final next = addMonths(DateTime.now(), 1);
+      final state = await loadState(FakeRepository(loans: <Loan>[
+        Loan(
+          id: 1,
+          name: 'Maria',
+          principal: 150000,
+          created: todayKey(),
+          startMonth: monthKey(next),
+          dueDay: 15,
+        ),
+      ]));
+      await pumpApp(tester, state: state, home: const HomeShell());
+      await _tap(tester, _tab('Owed'));
+      expect(find.text('Not due yet'), findsOneWidget);
+      expect(find.text('by 15 ${shortMonthLabel(monthKey(next))}'),
+          findsOneWidget);
+    });
+
     testWidgets('on Owed to me still asks lent or a job', (tester) async {
       final state = await loadState(FakeRepository());
       await pumpApp(tester, state: state, home: const HomeShell());

@@ -13,10 +13,10 @@ you stand this month.
   payments. A plain daily spend takes three taps: Add, type the amount, Save.
 - **Receipt photos** from the camera or gallery, stored on the phone.
 - **Bills** with a paid/unpaid state per month and a one-tap "Pay".
-- **Loans** with a repayment plan (pay in full by a month, or monthly over a
-  number of months), what's due this month, paid so far and a progress bar.
-  Adding a new loan can put the money into this month's cash, and a loan
-  can keep a photo of its agreement or IOU.
+- **Loans**, one-time (pay by a date) or installment (monthly over a number
+  of months), with what's due this month, paid so far and a progress bar.
+  A new loan can put the money into Cash or one of your accounts, and can
+  keep a photo of its agreement or IOU.
 - **Pay amounts fill themselves**: pick a loan and the amount due this month
   is filled in; pick a bill and its monthly amount is.
 - **Bills on any schedule**: monthly, weekly, daily or one time, optionally
@@ -49,8 +49,8 @@ How the numbers work:
   month's income and loans received, minus spending and loan payments.
   Every month starts from ₱0 (no carry-over).
 - Still owed = what is left on every loan, across all time.
-- Net position = cash on hand − still owed − this month's unpaid bills.
-  (Loan payments due are already inside still owed.)
+- Net position = your net worth: money, savings and what people owe you,
+  minus everything you owe. Tap it for the Balance sheet.
 - Loan payments are never counted as spending, and money received from a
   loan is never counted as income.
 - A monthly loan expects one installment a month; a missed month rolls into
@@ -108,7 +108,7 @@ lib/
   data/            SQLite, receipt photos, backup zip
   state/           AppState (ChangeNotifier) and AppScope
   ui/              pages and small widgets
-test/              unit tests for money, dates and the summary rules
+test/              tests for the money rules, and for screens opened like on a phone
 ci/debug.keystore  fixed signing key (do not regenerate)
 docs/              architecture spec
 ```
@@ -209,6 +209,14 @@ statement also has a Year view. Copy them for an AI chat or save them
 as a PDF. Spends get an expense category, picked from the store name
 and remembered when you change it. Loan payments aren't expenses: they
 lower Loans payable.
+
+Done in v1.33.1: one way to add what you owe. Add on I owe opens a loan
+and asks One-time or Installment (Borrowed and Pay later are gone; ones
+added before still work), with a pay-by date and which account the money
+went into. A scanned transfer can pay a loan back. Pressing Dashboard
+always goes back to Today after Plan ahead. Fixed: the category you pick
+is now saved with the spend, and the Financial statements card lines up
+with the rest of the Dashboard.
 
 **Next big update:** open. Ideas: share a GCash screenshot straight
 into the app.
