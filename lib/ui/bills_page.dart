@@ -430,7 +430,7 @@ class _BillTile extends StatelessWidget {
           backgroundColor: theme.colorScheme.onSurface,
           foregroundColor: theme.colorScheme.surface,
           minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
         onPressed: () => _pay(context),
         child: Text(bill.savings ? 'Set aside' : 'Pay'),
@@ -445,7 +445,8 @@ class _BillTile extends StatelessWidget {
           ? Text(
               '${_statusLine(st, month)}\n'
               '${peso(savedSoFar)} saved'
-              '${bill.keptIn.trim().isEmpty ? '' : ' · ${bill.keptIn.trim()}'}',
+              // "in GoTyme" stays together when it moves to the next line.
+              '${bill.keptIn.trim().isEmpty ? '' : ' in\u00A0${bill.keptIn.trim()}'}',
               style: lineStyle,
             )
           : Text(_statusLine(st, month), style: lineStyle),

@@ -801,7 +801,7 @@ String statementsText(AppState state, StatementPeriod period,
   final b = state.balanceSheetAt(period.to);
   final out = StringBuffer()
     ..writeln('My financial statements${bookName == null ? '' : ' ($bookName)'}, '
-        '${period.range.replaceFirst('For ', '').toLowerCase().replaceFirst(period.name.toLowerCase(), period.name)}.')
+        '${period.range.replaceFirst('For ', '')}.')
     ..writeln('Amounts in Philippine pesos; (brackets) mean money out or '
         'negative. From my Finance Tracker app.')
     ..writeln()
@@ -815,8 +815,9 @@ String statementsText(AppState state, StatementPeriod period,
   }
   out
     ..writeln('Total expenses: ${_plain(i.totalExpenses)}')
-    ..writeln('Net income: ${_plain(i.netIncome)}'
-        '${i.savingsRate == null ? '' : ' (savings rate ${i.savingsRate!.toStringAsFixed(1)}%)'}')
+    ..writeln('${i.netIncome >= 0 ? 'Net income' : 'Net loss'}: '
+        '${_plain(i.netIncome)}'
+        '${i.savingsRate == null || i.savingsRate! < 0 ? '' : ' (savings rate ${i.savingsRate!.toStringAsFixed(1)}%)'}')
     ..writeln('(Loan payments are not expenses here; they lower Loans payable.'
         '${i.itemsOnLoan.isEmpty ? '' : ' ${itemsOnLoanNote(i, _plain)}'})')
     ..writeln()
@@ -890,12 +891,14 @@ Future<List<int>> statementsPdf(AppState state, StatementPeriod period,
         child: pw.Text(t.toUpperCase(),
             style: strong.copyWith(color: green, fontSize: 9, letterSpacing: 0.8)),
       );
-  pw.Widget title(String t, String sub) => pw.Column(children: <pw.Widget>[
-        pw.SizedBox(height: 14),
-        pw.Text(t, style: strong.copyWith(fontSize: 14)),
-        pw.Text(sub, style: base.copyWith(color: PdfColors.grey700)),
-        pw.SizedBox(height: 6),
-      ]);
+  pw.Widget title(String t, String sub) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: <pw.Widget>[
+            pw.SizedBox(height: 14),
+            pw.Text(t, style: strong.copyWith(fontSize: 14)),
+            pw.Text(sub, style: base.copyWith(color: PdfColors.grey700)),
+            pw.SizedBox(height: 6),
+          ]);
   pw.Widget bottom(String label, int amount) => pw.Container(
         margin: const pw.EdgeInsets.only(top: 6),
         padding: const pw.EdgeInsets.only(top: 4),
@@ -944,7 +947,10 @@ Future<List<int>> statementsPdf(AppState state, StatementPeriod period,
           c.netChange, total: true),
       line('Cash, beginning', c.beginning, indent: false),
       bottom('Cash, end', c.end),
-      title('Balance sheet', 'As of ${period.to}'),
+      // On its own page, so it's never split in the middle of the assets.
+      pw.NewPage(),
+      title('Balance sheet',
+          'As of ${DateFormat('d MMMM yyyy').format(DateTime.parse(period.to))}'),
       head('Assets'),
       for (final l in b.assets) line(l.label, l.amount),
       line('Total assets', b.totalAssets, total: true),

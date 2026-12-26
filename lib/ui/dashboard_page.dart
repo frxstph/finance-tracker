@@ -434,7 +434,7 @@ class _SmallTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -694,11 +694,6 @@ class _SafeToSpendCard extends StatelessWidget {
     // A daily budget reads better in whole pesos; round down to stay safe.
     final perDay = s.perDay ~/ 100 * 100;
     final nothing = !short && perDay == 0;
-    final color = short
-        ? debtColor(context)
-        : nothing
-            ? billsColor(context)
-            : incomeColor(context);
     final String headline;
     final String sentence;
     if (short) {
@@ -1521,6 +1516,7 @@ class _WeekBlocksCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          const SizedBox(width: 8),
           Text(amount, style: style?.copyWith(color: color)),
         ],
       ),
