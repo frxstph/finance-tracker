@@ -63,6 +63,19 @@ class _HomeShellState extends State<HomeShell>
     with SingleTickerProviderStateMixin {
   int _index = 0;
 
+  /// Dashboard's Today (false) or Plan ahead (true).
+  final ValueNotifier<bool> _planAhead = ValueNotifier<bool>(false);
+
+  /// Plan ahead was on when you left Dashboard.
+  bool _leftPlanAhead = false;
+
+  late final List<Widget> _tabs = <Widget>[
+    DashboardPage(planAhead: _planAhead),
+    const EntriesPage(),
+    const BillsPage(),
+    const OwedPage(),
+  ];
+
   /// Tabs fade and slide up a little as they come in.
   late final AnimationController _tabIn = AnimationController(
     vsync: this,
@@ -105,13 +118,41 @@ class _HomeShellState extends State<HomeShell>
     DeviceBridge.setLaunchListener(null);
     _lifecycle.dispose();
     _tabIn.dispose();
+    _planAhead.dispose();
     super.dispose();
   }
 
   void _show(int index) {
     if (index < 0 || index > 3 || index == _index) return;
-    setState(() => _index = index);
+    _goTo(index);
+  }
+
+  void _goTo(int tab) {
+    // Switched off on the way out, so Dashboard is already on Today by the
+    // time you see it again.
+    if (_index == 0 && _planAhead.value) {
+      _planAhead.value = false;
+      _leftPlanAhead = true;
+    }
+    if (tab == 0) _backToToday();
+    setState(() {
+      _index = tab;
+      _fabSmall = false;
+    });
     _playTabIn();
+  }
+
+  /// Pressing Dashboard always shows Today. If Plan ahead had moved to a
+  /// later month, that goes back to this month too.
+  void _backToToday() {
+    final wasPlanning = _planAhead.value || _leftPlanAhead;
+    _planAhead.value = false;
+    _leftPlanAhead = false;
+    if (!wasPlanning) return;
+    final state = AppScope.read(context);
+    if (state.monthKeyValue.compareTo(state.currentMonthKey) > 0) {
+      state.showThisMonth();
+    }
   }
 
   void _playTabIn() {
@@ -359,7 +400,7 @@ class _HomeShellState extends State<HomeShell>
           key: const ValueKey<String>('add-owed'),
           heroTag: 'add-owed',
           onPressed: () =>
-              showAddOwedSheet(context, toMe: owedShowsToMe.value),
+              showAddOwed(context, toMe: owedShowsToMe.value),
           isExtended: !_fabSmall,
           tooltip: 'Add',
           icon: const Icon(Icons.add),
@@ -585,14 +626,11 @@ class _HomeShellState extends State<HomeShell>
     if (tab == _index) {
       // Tapping the tab you're on scrolls it back to the top.
       tabReselect.reselect(tab);
+      if (tab == 0) _backToToday();
       setState(() => _fabSmall = false);
       return;
     }
-    setState(() {
-      _index = tab;
-      _fabSmall = false;
-    });
-    _playTabIn();
+    _goTo(tab);
   }
 
   /// The Add button shrinks to a round + while you scroll down, so it
@@ -628,12 +666,7 @@ class _HomeShellState extends State<HomeShell>
             position: _tabSlide,
             child: IndexedStack(
               index: _index,
-              children: const <Widget>[
-                DashboardPage(),
-                EntriesPage(),
-                BillsPage(),
-                OwedPage(),
-              ],
+              children: _tabs,
             ),
           ),
         ),

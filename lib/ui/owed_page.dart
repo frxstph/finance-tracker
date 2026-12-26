@@ -10,6 +10,7 @@ import 'loan_form_page.dart';
 import 'loans_page.dart';
 import 'money_sheets.dart';
 import 'theme.dart';
+import 'widgets/account_chips.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/entry_tile.dart';
@@ -21,9 +22,9 @@ import 'privacy.dart';
 /// Which side of Owed is showing, so the Add button knows what to add.
 final ValueNotifier<bool> owedShowsToMe = ValueNotifier<bool>(false);
 
-/// The Owed tab: "I owe" (loans, people you borrowed from, money owed back
-/// to your own savings) and "Owed to me" (money you lent, jobs you're
-/// waiting to be paid for).
+/// The Owed tab: "I owe" (loans, money owed back to your own savings, and
+/// people added before v1.33.1, when borrowing had its own kind) and "Owed
+/// to me" (money you lent, jobs you're waiting to be paid for).
 class OwedPage extends StatelessWidget {
   const OwedPage({super.key});
 
@@ -155,8 +156,8 @@ class _IOwe extends StatelessWidget {
         if (nothing)
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 8, 4, 8),
-            child: Text('Add a loan, or someone you borrowed from, with the '
-                'Add button.'),
+            child: Text('Money you borrowed, or something you’re paying off. '
+                'Add it with the Add button.'),
           ),
         if (openLoans > 0) ...<Widget>[
           _heading(context, 'Loans'),
@@ -543,27 +544,6 @@ Future<void> showPayDebtDialog(BuildContext context, Debt debt) async {
   }
 }
 
-Widget _accountChips(
-  AppState state, {
-  required int? selected,
-  required ValueChanged<int?> onSelected,
-}) {
-  Widget chip(int? id, String name) => ChoiceChip(
-        label: Text(name),
-        selected: selected == id,
-        onSelected: (_) => onSelected(id),
-      );
-  return Wrap(
-    spacing: 8,
-    runSpacing: 4,
-    children: <Widget>[
-      chip(null, 'Cash'),
-      for (final a in state.accounts)
-        if (a.id != null) chip(a.id, a.name),
-    ],
-  );
-}
-
 class _PayDebtDialog extends StatefulWidget {
   const _PayDebtDialog({required this.debt, required this.left});
 
@@ -625,7 +605,7 @@ class _PayDebtDialogState extends State<_PayDebtDialog> {
               Text(toMe ? 'Into' : 'From',
                   style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 6),
-              _accountChips(state,
+              AccountChips(
                   selected: _account,
                   onSelected: (id) => setState(() => _account = id)),
             ],
@@ -643,31 +623,29 @@ class _PayDebtDialogState extends State<_PayDebtDialog> {
   }
 }
 
-/// The Owed tab's Add button: someone who owes you, or (on I owe) a loan,
-/// someone you borrowed from, or something to pay later.
-Future<void> showAddOwedSheet(BuildContext context, {required bool toMe}) async {
-  final openLoan = await showModalBottomSheet<bool>(
+/// The Owed tab's Add button: a new loan on I owe, or a sheet to add
+/// someone who owes you on Owed to me.
+Future<void> showAddOwed(BuildContext context, {required bool toMe}) async {
+  if (!toMe) return showNewLoanForm(context);
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _AddDebtSheet(toMe: toMe),
+    builder: (_) => const _AddOwedToMeSheet(),
   );
-  if (openLoan == true && context.mounted) await showNewLoanForm(context);
 }
 
-class _AddDebtSheet extends StatefulWidget {
-  const _AddDebtSheet({required this.toMe});
-
-  final bool toMe;
+class _AddOwedToMeSheet extends StatefulWidget {
+  const _AddOwedToMeSheet();
 
   @override
-  State<_AddDebtSheet> createState() => _AddDebtSheetState();
+  State<_AddOwedToMeSheet> createState() => _AddOwedToMeSheetState();
 }
 
-class _AddDebtSheetState extends State<_AddDebtSheet> {
+class _AddOwedToMeSheetState extends State<_AddOwedToMeSheet> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _amount = TextEditingController();
-  late DebtKind _kind = widget.toMe ? DebtKind.lent : DebtKind.borrowed;
+  DebtKind _kind = DebtKind.lent;
   int? _account;
   DateTime? _due;
   String? _nameError;
@@ -679,20 +657,6 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     _name.dispose();
     _amount.dispose();
     super.dispose();
-  }
-
-  String get _explain {
-    switch (_kind) {
-      case DebtKind.lent:
-        return "Money left your account. Getting it back isn't income.";
-      case DebtKind.job:
-        return 'A job or sale. It counts as income when they pay.';
-      case DebtKind.borrowed:
-        return "Money came in. Paying it back isn't spending.";
-      case DebtKind.later:
-        return 'Something you got now and pay for later. Paying it counts '
-            'as spending.';
-    }
   }
 
   Future<void> _pickDue() async {
@@ -742,16 +706,13 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pop(false);
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
-    final kinds = widget.toMe
-        ? const <DebtKind>[DebtKind.lent, DebtKind.job]
-        : const <DebtKind>[DebtKind.borrowed, DebtKind.later];
     return Padding(
       padding: EdgeInsets.fromLTRB(
           20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
@@ -760,8 +721,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(widget.toMe ? 'Add to Owed to me' : 'Add to I owe',
-                style: theme.textTheme.titleLarge),
+            Text('Add to Owed to me', style: theme.textTheme.titleLarge),
             const SizedBox(height: 12),
             Text('What is it?', style: theme.textTheme.bodySmall),
             const SizedBox(height: 6),
@@ -769,22 +729,21 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
               spacing: 8,
               runSpacing: 4,
               children: <Widget>[
-                for (final k in kinds)
+                for (final k in const <DebtKind>[DebtKind.lent, DebtKind.job])
                   ChoiceChip(
                     label: Text(k.label),
                     selected: _kind == k,
                     onSelected: (_) => setState(() => _kind = k),
                   ),
-                if (!widget.toMe)
-                  ActionChip(
-                    avatar: const Icon(Icons.account_balance_outlined, size: 18),
-                    label: const Text('A loan'),
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
               ],
             ),
             const SizedBox(height: 6),
-            Text(_explain, style: theme.textTheme.bodySmall),
+            Text(
+              _kind == DebtKind.lent
+                  ? "Money left your account. Getting it back isn't income."
+                  : 'A job or sale. It counts as income when they pay.',
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _name,
@@ -793,11 +752,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: 'Who',
-                hintText: _kind == DebtKind.job
-                    ? 'Logo design job'
-                    : _kind == DebtKind.later
-                        ? 'Sari-sari store'
-                        : 'Name',
+                hintText: _kind == DebtKind.job ? 'Logo design job' : 'Name',
                 errorText: _nameError,
                 border: const OutlineInputBorder(),
               ),
@@ -810,10 +765,9 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
             ),
             if (_kind.movedMoney && state.accounts.isNotEmpty) ...<Widget>[
               const SizedBox(height: 12),
-              Text(_kind == DebtKind.lent ? 'From' : 'Into',
-                  style: theme.textTheme.bodySmall),
+              Text('From', style: theme.textTheme.bodySmall),
               const SizedBox(height: 6),
-              _accountChips(state,
+              AccountChips(
                   selected: _account,
                   onSelected: (id) => setState(() => _account = id)),
             ],
@@ -821,9 +775,8 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event_outlined),
-              title: Text(_due == null
-                  ? (widget.toMe ? 'Pay back by (optional)' : 'Pay by (optional)')
-                  : dayLabel(_due!)),
+              title: Text(
+                  _due == null ? 'Pay back by (optional)' : dayLabel(_due!)),
               trailing: _due == null
                   ? null
                   : IconButton(

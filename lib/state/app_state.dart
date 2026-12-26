@@ -643,6 +643,7 @@ class AppState extends ChangeNotifier {
       usdAmount: entry.usdAmount,
       owed: entry.type == EntryType.savingsTake && entry.owed,
       debtId: entry.debtId,
+      category: entry.category,
     );
 
     int id;
@@ -721,6 +722,7 @@ class AppState extends ChangeNotifier {
             loanId: e.loanId,
             createdAt: e.createdAt,
             accountId: e.accountId,
+            category: e.category,
           )));
         } catch (_) {
           await _photos.delete(photo);
@@ -1223,11 +1225,13 @@ class AppState extends ChangeNotifier {
   // Loans
 
   /// Inserts or updates [loan]. For a new loan with [addToCash], a "loan
-  /// received" entry for the full amount is added today, so the money shows
-  /// in cash on hand. [photoChange] works as in [saveEntry].
+  /// received" entry for the full amount is added today into [accountId]
+  /// (null = Cash), so the money shows in your balance. [photoChange] works
+  /// as in [saveEntry].
   Future<void> saveLoan(
     Loan loan, {
     bool addToCash = false,
+    int? accountId,
     PhotoChange photoChange = PhotoChange.keep,
     String? newPhotoPath,
   }) async {
@@ -1250,6 +1254,7 @@ class AppState extends ChangeNotifier {
                 type: EntryType.loanReceived,
                 amount: toSave.principal,
                 date: todayKey(),
+                accountId: accountId,
                 createdAt: DateTime.now().toIso8601String(),
               )
             : null;

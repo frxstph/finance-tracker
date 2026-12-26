@@ -101,10 +101,10 @@ enum EntryType {
 /// How a loan is paid back.
 enum LoanPlan {
   /// One payment of the whole amount, due in the loan's start month.
-  full('full', 'Pay in full'),
+  full('full', 'One-time'),
 
   /// Equal payments over a number of months, from the start month.
-  monthly('monthly', 'Monthly');
+  monthly('monthly', 'Installment');
 
   const LoanPlan(this.dbValue, this.label);
 

@@ -269,18 +269,21 @@ class _LoanCard extends StatelessWidget {
     }
   }
 
-  /// "1 of 6 paid" for a monthly plan.
+  /// "1 of 6 paid" for an installment loan.
   String _countText() {
-    if (loan.plan == LoanPlan.full) return 'Pay in full';
+    if (loan.plan == LoanPlan.full) return loan.plan.label;
     return '${paymentsCovered(loan, paid)} of ${loan.paymentCount} paid';
   }
 
-  /// "Nov 2026 – Apr 2027 · 5th", or "by Nov 2026" for pay in full.
+  /// "Nov 2026 – Apr 2027 · 5th", or "by 15 Nov 2026" for a one-time loan
+  /// ("by Nov 2026" with no day set).
   String _spanText() {
     final day = loan.dueDay;
     final due = day == null ? '' : ' · ${ordinalDay(day)}';
     if (loan.plan == LoanPlan.full) {
-      return 'by ${shortMonthLabel(loan.startMonth)}$due';
+      final month = shortMonthLabel(loan.startMonth);
+      if (day == null) return 'by $month';
+      return 'by ${dayInMonth(parseMonthKey(loan.startMonth), day).day} $month';
     }
     final last = monthKey(
         addMonths(parseMonthKey(loan.startMonth), loan.paymentCount - 1));
@@ -309,7 +312,10 @@ class _LoanCard extends StatelessWidget {
       pillText = 'Due this month · ${peso(due)}';
       pillColor = billsColor(context);
     } else if (monthsBetween(loan.startMonth, month) < 0) {
-      pillText = 'Starts ${shortMonthLabel(loan.startMonth)}';
+      // A one-time loan already says "by 15 Jan 2027" beside this.
+      pillText = loan.plan == LoanPlan.full
+          ? 'Not due yet'
+          : 'Starts ${shortMonthLabel(loan.startMonth)}';
       pillColor = muted;
     } else {
       pillText = 'Nothing due this month';

@@ -59,11 +59,13 @@ class MonthSwitcher extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Flexible(
-                          child: Text(
-                            monthLabel(state.month),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              monthLabel(state.month),
+                              maxLines: 1,
+                              style: theme.textTheme.titleMedium,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 2),

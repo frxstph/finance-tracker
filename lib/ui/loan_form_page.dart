@@ -8,6 +8,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
+import 'widgets/account_chips.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/photo_section.dart';
@@ -35,8 +36,9 @@ Future<void> showEditLoanForm(BuildContext context, Loan loan) {
   );
 }
 
-/// Add or edit a loan: name, total owed, how it's paid back, and (for a new
-/// loan) whether the money goes into this month's cash.
+/// Add or edit a loan: one-time or installment, who it's from, the total,
+/// when it's paid back, and (for a new loan) which account the money went
+/// into.
 class LoanFormPage extends StatefulWidget {
   const LoanFormPage({
     super.key,
@@ -50,7 +52,7 @@ class LoanFormPage extends StatefulWidget {
   /// Pre-fills a new loan's total owed, in centavos.
   final int? initialPrincipal;
 
-  /// Pre-fills a new loan as monthly over this many months.
+  /// Pre-fills a new loan as an installment over this many months.
   final int? initialMonths;
 
   @override
@@ -63,9 +65,12 @@ class _LoanFormPageState extends State<LoanFormPage> {
   final TextEditingController _months = TextEditingController();
   final TextEditingController _dueDay = TextEditingController();
   String? _dueDayError;
-  LoanPlan _plan = LoanPlan.monthly;
+  LoanPlan _plan = LoanPlan.full;
   String _startMonth = monthKey(addMonths(DateTime.now(), 1));
   bool _addToCash = true;
+
+  /// Where a new loan's money went; null = Cash.
+  int? _accountId;
   PhotoChange _photoChange = PhotoChange.keep;
   String? _newPhotoPath;
   bool _saving = false;
@@ -120,13 +125,40 @@ class _LoanFormPageState extends State<LoanFormPage> {
     });
   }
 
-  /// "₱1,250 a month for 6 months" preview, or null when not computable yet.
+  /// One-time: the exact day to pay by, or null for any day of the month.
+  DateTime? get _payBy {
+    final day = int.tryParse(_dueDay.text.trim());
+    if (day == null || day < 1 || day > 31) return null;
+    return dayInMonth(parseMonthKey(_startMonth), day);
+  }
+
+  Future<void> _pickPayBy() async {
+    final now = DateTime.now();
+    final month = parseMonthKey(_startMonth);
+    final initial = _payBy ?? (month.isAfter(now) ? month : now);
+    final first = DateTime(now.year - 5);
+    final last = DateTime(now.year + 30, 12, 31);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: initial.isBefore(first) ? initial : first,
+      lastDate: initial.isAfter(last) ? initial : last,
+      helpText: 'Pay by',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _startMonth = monthKey(picked);
+      _dueDay.text = '${picked.day}';
+      _dueDayError = null;
+    });
+  }
+
+  /// Installment: "₱1,250 a month, Jan 2027 to Jun 2027", or null when not
+  /// computable yet.
   String? _preview() {
+    if (_plan == LoanPlan.full) return null;
     final amount = parseCentavos(_amount.text);
     if (amount == null || amount <= 0) return null;
-    if (_plan == LoanPlan.full) {
-      return 'Pay ${formatPeso(amount)} in ${shortMonthLabel(_startMonth)}';
-    }
     final n = _parsedMonths;
     if (n == null) return null;
     final probe = Loan(
@@ -149,7 +181,10 @@ class _LoanFormPageState extends State<LoanFormPage> {
     final name = _name.text.trim();
     final amount = parseCentavos(_amount.text);
     final months = _plan == LoanPlan.full ? 1 : _parsedMonths;
-    final dueText = _dueDay.text.trim();
+    // A day typed wrong under Installment has no field to fix it in here.
+    final dueText = _plan == LoanPlan.full && _payBy == null
+        ? ''
+        : _dueDay.text.trim();
     final dueDay = dueText.isEmpty ? null : int.tryParse(dueText);
     final dueOk =
         dueText.isEmpty || (dueDay != null && dueDay >= 1 && dueDay <= 31);
@@ -195,6 +230,7 @@ class _LoanFormPageState extends State<LoanFormPage> {
       await state.saveLoan(
         loan,
         addToCash: !_isEditing && _addToCash,
+        accountId: _accountId,
         photoChange: _photoChange,
         newPhotoPath: _newPhotoPath,
       );
@@ -242,6 +278,23 @@ class _LoanFormPageState extends State<LoanFormPage> {
       body: SafeArea(top: false, child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          Text('How will you pay it back?', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              for (final p in LoanPlan.values)
+                ChoiceChip(
+                  label: Text(p.label),
+                  selected: _plan == p,
+                  onSelected: (_) => setState(() {
+                    _plan = p;
+                    _monthsError = null;
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: _name,
             autofocus: !_isEditing,
@@ -262,7 +315,87 @@ class _LoanFormPageState extends State<LoanFormPage> {
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 12),
+          if (_plan == LoanPlan.full) ...<Widget>[
+            const SizedBox(height: 16),
+            _PayByField(
+              text: _payBy == null
+                  ? 'Any day in ${monthLabel(parseMonthKey(_startMonth))}'
+                  : dayLabel(_payBy!),
+              onTap: _pickPayBy,
+              onClear:
+                  _payBy == null ? null : () => setState(_dueDay.clear),
+            ),
+          ] else ...<Widget>[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _months,
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+              decoration: InputDecoration(
+                labelText: 'Number of months',
+                errorText: _monthsError,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            _MonthPicker(
+              label: 'First payment',
+              month: _startMonth,
+              onPrevious: () => _shiftMonth(-1),
+              onNext: () => _shiftMonth(1),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _dueDay,
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(2),
+              ],
+              decoration: InputDecoration(
+                labelText: 'Due day of the month (optional)',
+                hintText: '5',
+                helperText: 'Used to place payments in the right week',
+                errorText: _dueDayError,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            if (preview != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                preview,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontFeatures: tabularFigures,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ],
+          if (!_isEditing) ...<Widget>[
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _addToCash,
+              onChanged: (v) => setState(() => _addToCash = v),
+              title: const Text('Add this money to my balance'),
+              subtitle: const Text(
+                  'Turn off if you got an item instead of money, or if the '
+                  'loan is from before you used the app.'),
+            ),
+            if (_addToCash && state.accounts.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 4),
+              Text('Into', style: theme.textTheme.bodySmall),
+              const SizedBox(height: 6),
+              AccountChips(
+                selected: _accountId,
+                onSelected: (id) => setState(() => _accountId = id),
+              ),
+            ],
+          ],
+          const SizedBox(height: 16),
           PhotoSection(
             file: _previewFile(state),
             addLabel: 'Add photo of agreement',
@@ -278,86 +411,47 @@ class _LoanFormPageState extends State<LoanFormPage> {
               _newPhotoPath = null;
             }),
           ),
-          const SizedBox(height: 24),
-          Text('How you pay it back', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: <Widget>[
-              for (final p in LoanPlan.values)
-                ChoiceChip(
-                  label: Text(p.label),
-                  selected: _plan == p,
-                  onSelected: (_) => setState(() {
-                    _plan = p;
-                    _monthsError = null;
-                  }),
-                ),
-            ],
-          ),
-          if (_plan == LoanPlan.monthly) ...<Widget>[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _months,
-              keyboardType: TextInputType.number,
-              inputFormatters: <TextInputFormatter>[
-                FilteringTextInputFormatter.digitsOnly,
-              ],
-              decoration: InputDecoration(
-                labelText: 'Number of months',
-                errorText: _monthsError,
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-          const SizedBox(height: 16),
-          _MonthPicker(
-            label: _plan == LoanPlan.full ? 'Due month' : 'First payment',
-            month: _startMonth,
-            onPrevious: () => _shiftMonth(-1),
-            onNext: () => _shiftMonth(1),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _dueDay,
-            keyboardType: TextInputType.number,
-            inputFormatters: <TextInputFormatter>[
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(2),
-            ],
-            decoration: InputDecoration(
-              labelText: 'Due day of the month (optional)',
-              hintText: '5',
-              helperText: 'Used to place payments in the right week',
-              errorText: _dueDayError,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          if (preview != null) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              preview,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontFeatures: tabularFigures,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          if (!_isEditing) ...<Widget>[
-            const SizedBox(height: 16),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _addToCash,
-              onChanged: (v) => setState(() => _addToCash = v),
-              title: const Text('Add this money to cash'),
-              subtitle: const Text(
-                  'Counts as money received today. Turn off for a loan you '
-                  'got before you started using the app.'),
-            ),
-          ],
         ],
       )),
+    );
+  }
+}
+
+/// "Pay by": a date that looks like the other boxes. Tap to pick a day; the
+/// x goes back to any day that month.
+class _PayByField extends StatelessWidget {
+  const _PayByField({
+    required this.text,
+    required this.onTap,
+    required this.onClear,
+  });
+
+  final String text;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: 'Pay by',
+            border: const OutlineInputBorder(),
+            suffixIcon: onClear == null
+                ? const Icon(Icons.event_outlined)
+                : IconButton(
+                    tooltip: 'Any day that month',
+                    icon: const Icon(Icons.close),
+                    onPressed: onClear,
+                  ),
+          ),
+          child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+        ),
+      ),
     );
   }
 }

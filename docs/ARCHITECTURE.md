@@ -1266,3 +1266,33 @@ back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
   and net worth for the month open, plus a link to the old month page.
   Copy summary gains an income statement line.
 
+## 56. v1.33.1 One-time or installment, and back to Today
+
+- **I owe has one way in.** The Add button (`showAddOwed`) opens
+  `LoanFormPage` on I owe; the sheet is only for Owed to me now.
+  `DebtKind.borrowed` and `later` can't be picked any more but stay in the
+  code: items added before keep their Pay back / Pay buttons, history and
+  backups. `LoanPlan.full` reads "One-time" and `monthly` "Installment"
+  (database values unchanged).
+- **Loan form:** One-time or Installment first (One-time by default; the
+  loan calculator still opens it on Installment). One-time has a single
+  "Pay by" box: a picked day sets `start_month` and `due_day`, the x goes
+  back to any day that month. "Add this money to my balance" picks the
+  account (`saveLoan(accountId:)`). Off = an item you're paying off, or a
+  loan from before the app: a liability with no money added, so net worth
+  drops by the whole loan and no expense is recorded.
+- **Scanned pay backs:** "Who did you pay back?" lists open loans as well
+  as older I owe items, the ones with the person's first name on top
+  (`samePerson`). Picking a loan sets `ImportDraft.paidLoanId` and saves a
+  `loanPayment` (`entryType`, `isPlainEntry`).
+- **Today / Plan ahead** is a `ValueNotifier` owned by `HomeShell`. Leaving
+  Dashboard, or pressing it again, sets it back to Today; if Plan ahead had
+  moved to a later month, pressing Dashboard goes back to this month too.
+  An older month you were looking at stays.
+- **Fixed from v1.33:** `saveEntry` and `addEntries` rebuilt the entry
+  without `category`, so a picked category was lost (spends with a note
+  were still sorted by the note).
+- **Tests on real screens:** `test/support/fake_app.dart` has in-memory
+  stand-ins (`FakeRepository`, settings, books, lock) and `pumpApp`, which
+  shows a screen at 360 x 780 with the app's own fonts, so a row that
+  spills over fails the test.

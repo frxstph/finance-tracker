@@ -180,7 +180,7 @@ class _ImportPageState extends State<ImportPage> {
     final now = DateTime.now().toIso8601String();
     final plain = <int>[
       for (final i in picked)
-        if (_drafts[i].kind == null || _drafts[i].kind == TransferKind.spend) i,
+        if (_drafts[i].isPlainEntry) i,
     ];
     final ids = <int>[];
     final debtIds = <int>[];
@@ -189,15 +189,15 @@ class _ImportPageState extends State<ImportPage> {
         <Entry>[
           for (final i in plain)
             Entry(
-              type: _drafts[i].type,
+              type: _drafts[i].entryType,
               amount: _drafts[i].amount!,
               note: _drafts[i].note,
               date: dateKey(_drafts[i].date!),
               loanId: _drafts[i].loanId,
               billId: _drafts[i].billId,
               accountId: _drafts[i].accountId,
-              category: _drafts[i].type == EntryType.daily ||
-                      _drafts[i].type == EntryType.oneTime
+              category: _drafts[i].entryType == EntryType.daily ||
+                      _drafts[i].entryType == EntryType.oneTime
                   ? _drafts[i].category?.dbValue
                   : null,
               createdAt: now,
@@ -787,6 +787,9 @@ class _DraftRow extends StatelessWidget {
 
 enum _FixResult { save, saveAndNext, leaveOut }
 
+/// Something you still owe, to pick under "Who did you pay back?".
+typedef _OwedItem = ({int? loanId, int? debtId, String name, int left});
+
 /// One photo (tap to see it big) with its amount, date, account, type and
 /// note to fix. A transfer to a person also asks what it was.
 class _FixSheet extends StatefulWidget {
@@ -820,6 +823,7 @@ class _FixSheetState extends State<_FixSheet> {
   late String? _accountHint = widget.draft.accountHint;
   late TransferKind? _kind = widget.draft.kind;
   late int? _debtId = widget.draft.debtId;
+  late int? _paidLoanId = widget.draft.paidLoanId;
   late int? _toAccountId = widget.draft.toAccountId;
   late String? _dueDate = widget.draft.dueDate;
   late ExpenseCategory? _category = widget.draft.category;
@@ -893,19 +897,42 @@ class _FixSheetState extends State<_FixSheet> {
   void _pickKind(TransferKind k, AppState state) {
     setState(() {
       _kind = k;
-      if (k == TransferKind.paidBack && _debtId == null) {
-        // The I owe item with this person's name, if there's one.
-        final name = _d.person.toLowerCase();
-        for (final debt in state.openDebts(toMe: false)) {
-          final n = debt.name.toLowerCase();
-          if (n == name || name.startsWith(n.split(' ').first)) {
-            _debtId = debt.id;
-            break;
-          }
+      if (k == TransferKind.spend && _type == EntryType.loanPayment) {
+        // Their name matched a loan, but this wasn't paying it back.
+        _type = EntryType.oneTime;
+      }
+      if (k == TransferKind.paidBack && _debtId == null && _paidLoanId == null) {
+        // The loan with this person's name, if there's one.
+        final theirs = _owedItems(state).where((o) => samePerson(o.name, _d.person));
+        if (theirs.isNotEmpty) {
+          _paidLoanId = theirs.first.loanId;
+          _debtId = theirs.first.debtId;
         }
       }
     });
   }
+
+  /// What you still owe: open loans, then older I owe items. This person's
+  /// come first.
+  List<_OwedItem> _owedItems(AppState state) {
+    final all = <_OwedItem>[
+      for (final l in state.loans)
+        if (state.loanBalanceOf(l) > 0)
+          (loanId: l.id, debtId: null, name: l.name, left: state.loanBalanceOf(l)),
+      for (final d in state.openDebts(toMe: false))
+        (loanId: null, debtId: d.id, name: d.name, left: state.debtLeftOf(d)),
+    ];
+    return <_OwedItem>[
+      for (final o in all)
+        if (samePerson(o.name, _d.person)) o,
+      for (final o in all)
+        if (!samePerson(o.name, _d.person)) o,
+    ];
+  }
+
+  bool _isPicked(_OwedItem o) => o.loanId != null
+      ? o.loanId == _paidLoanId
+      : o.debtId != null && o.debtId == _debtId;
 
   void _done(_FixResult result) {
     if (result == _FixResult.leaveOut) {
@@ -932,6 +959,7 @@ class _FixSheetState extends State<_FixSheet> {
       ..accountHint = _accountHint
       ..kind = _kind
       ..debtId = _kind == TransferKind.paidBack ? _debtId : null
+      ..paidLoanId = _kind == TransferKind.paidBack ? _paidLoanId : null
       ..toAccountId = _toAccountId
       ..dueDate = _kind == TransferKind.lent ? _dueDate : null
       ..category = _category
@@ -1094,7 +1122,7 @@ class _FixSheetState extends State<_FixSheet> {
           ),
         ];
       case TransferKind.paidBack:
-        final owed = state.openDebts(toMe: false);
+        final owed = _owedItems(state);
         if (owed.isEmpty) {
           return <Widget>[
             Padding(
@@ -1106,7 +1134,7 @@ class _FixSheetState extends State<_FixSheet> {
             ),
           ];
         }
-        final picked = state.debtById(_debtId);
+        final picked = owed.where(_isPicked).firstOrNull;
         final amount = parseCentavos(_amount.text) ?? 0;
         return <Widget>[
           _label('Who did you pay back?'),
@@ -1118,17 +1146,19 @@ class _FixSheetState extends State<_FixSheet> {
                   if (i > 0) const Divider(height: 1, indent: 52),
                   ListTile(
                     leading: Icon(
-                      _debtId == owed[i].id
+                      _isPicked(owed[i])
                           ? Icons.radio_button_checked
                           : Icons.radio_button_off,
-                      color: _debtId == owed[i].id
+                      color: _isPicked(owed[i])
                           ? theme.colorScheme.primary
                           : null,
                     ),
                     title: Text(owed[i].name),
-                    subtitle: Text(
-                        '${peso(state.debtLeftOf(owed[i]))} left'),
-                    onTap: () => setState(() => _debtId = owed[i].id),
+                    subtitle: Text('${peso(owed[i].left)} left'),
+                    onTap: () => setState(() {
+                      _paidLoanId = owed[i].loanId;
+                      _debtId = owed[i].debtId;
+                    }),
                   ),
                 ],
               ],
@@ -1138,10 +1168,9 @@ class _FixSheetState extends State<_FixSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 8, left: 4),
               child: Text(
-                state.debtLeftOf(picked) - amount <= 0
-                    ? 'That pays ${picked.name.split(' ').first} back in full.'
-                    : '${peso(state.debtLeftOf(picked) - amount)} left after '
-                        'this.',
+                picked.left - amount <= 0
+                    ? 'That pays it in full.'
+                    : '${peso(picked.left - amount)} left after this.',
                 style: muted,
               ),
             ),
@@ -1168,7 +1197,8 @@ class _FixSheetState extends State<_FixSheet> {
           spacing: 8,
           runSpacing: 4,
           children: <Widget>[
-            if (_d.match != null && !_d.asksKind)
+            if (_d.match != null &&
+                (!_d.asksKind || !_d.match!.candidate.isLoan))
               ChoiceChip(
                 label: Text(_d.match!.label),
                 selected: _type == _d.match!.type,
@@ -1237,7 +1267,9 @@ class _FixSheetState extends State<_FixSheet> {
     final (warnBg, warnFg) =
         _statusColors(ImportStatus.needsFix, theme.brightness);
     final needsKind = _d.asksKind && _kind == null;
-    final needsDebt = _kind == TransferKind.paidBack && _debtId == null;
+    final needsDebt = _kind == TransferKind.paidBack &&
+        _debtId == null &&
+        _paidLoanId == null;
     final blocked = needsKind || needsDebt;
     return Padding(
       padding: EdgeInsets.only(
