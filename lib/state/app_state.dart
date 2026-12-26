@@ -985,6 +985,7 @@ class AppState extends ChangeNotifier {
         entries: _entries,
         bills: _bills,
         incomes: _incomes,
+        loans: _loans,
         from: from,
         to: to,
         memory: categoryMemory,

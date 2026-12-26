@@ -1,8 +1,10 @@
 /// The three financial statements for a period, the accounting way:
 /// Income statement (income − expenses = net income; loan payments are
-/// not expenses, they lower Loans payable), Statement of cash flows
-/// (operating, investing, financing, from beginning to end cash) and
-/// Balance sheet (assets − liabilities = net worth). Pure Dart, unit tested.
+/// not expenses, they lower Loans payable; an item bought with a loan is
+/// one, on the day you got it), Statement of cash flows (operating,
+/// investing, financing, from beginning to end cash; buying an item with a
+/// loan moves no cash, so it isn't in it) and Balance sheet (assets −
+/// liabilities = net worth). Pure Dart, unit tested.
 library;
 
 import 'accounts.dart';
@@ -42,7 +44,11 @@ String _incomeLabel(String name) {
 // ---------------------------------------------------------------- Income
 
 class IncomeStatement {
-  const IncomeStatement({required this.income, required this.expenses});
+  const IncomeStatement({
+    required this.income,
+    required this.expenses,
+    this.itemsOnLoan = const <StatementLine>[],
+  });
 
   /// By source ("Salary income"), then "Other income".
   final List<StatementLine> income;
@@ -51,6 +57,10 @@ class IncomeStatement {
   /// positive amounts.
   final List<StatementLine> expenses;
 
+  /// The part of [expenses] that was items bought with a loan, one line per
+  /// loan ("Sample phone"). Already inside [expenses].
+  final List<StatementLine> itemsOnLoan;
+
   int get totalIncome => _sum(income);
   int get totalExpenses => _sum(expenses);
   int get netIncome => totalIncome - totalExpenses;
@@ -58,6 +68,19 @@ class IncomeStatement {
   /// Share of income kept, 0–100 (null with no income).
   double? get savingsRate =>
       totalIncome <= 0 ? null : netIncome / totalIncome * 100;
+}
+
+/// "Includes Sample phone (₱12,000), bought with a loan."
+String itemsOnLoanNote(IncomeStatement s, String Function(int) money) {
+  final items = s.itemsOnLoan;
+  if (items.isEmpty) return '';
+  if (items.length == 1) {
+    return 'Includes ${items.single.label} (${money(items.single.amount)}), '
+        'bought with a loan.';
+  }
+  final total = items.fold<int>(0, (sum, i) => sum + i.amount);
+  return 'Includes ${money(total)} of items bought with a loan: '
+      '${items.map((i) => i.label).join(', ')}.';
 }
 
 /// The expense line [e] falls under, or null when it isn't an expense
@@ -92,6 +115,7 @@ IncomeStatement incomeStatement({
   required List<IncomeSource> incomes,
   required String from,
   required String to,
+  List<Loan> loans = const <Loan>[],
   Map<String, String> memory = const <String, String>{},
 }) {
   final billById = <int, Bill>{
@@ -115,6 +139,19 @@ IncomeStatement incomeStatement({
     final label = expenseLabel(e, bills: billById, memory: memory);
     if (label != null) expenses[label] = (expenses[label] ?? 0) + e.amount;
   }
+  final items = <StatementLine>[];
+  for (final l in loans) {
+    if (!l.gotItem ||
+        l.created.compareTo(from) < 0 ||
+        l.created.compareTo(to) > 0) {
+      continue;
+    }
+    final picked =
+        ExpenseCategory.fromDb(l.category) ?? guessCategory(l.name, memory);
+    final label = picked?.accountName ?? notSortedLabel;
+    expenses[label] = (expenses[label] ?? 0) + l.principal;
+    items.add(StatementLine(l.name, l.principal));
+  }
   final incomeLines = income.entries
       .map((x) => StatementLine(x.key, x.value))
       .toList()
@@ -131,7 +168,8 @@ IncomeStatement incomeStatement({
       final r = rank(a.label).compareTo(rank(b.label));
       return r != 0 ? r : b.amount.compareTo(a.amount);
     });
-  return IncomeStatement(income: incomeLines, expenses: expenseLines);
+  return IncomeStatement(
+      income: incomeLines, expenses: expenseLines, itemsOnLoan: items);
 }
 
 // -------------------------------------------------------------- Cash flow

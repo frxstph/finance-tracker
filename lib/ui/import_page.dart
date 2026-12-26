@@ -15,6 +15,7 @@ import '../domain/receipt_transfer.dart';
 import '../domain/recent.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'privacy.dart';
@@ -129,11 +130,8 @@ class _ImportPageState extends State<ImportPage> {
   Future<void> _fix(int index) async {
     var i = index;
     while (mounted) {
-      final result = await showModalBottomSheet<_FixResult>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        useSafeArea: true,
+      final result = await showAppSheet<_FixResult>(
+        context,
         builder: (_) => _FixSheet(
           draft: _drafts[i],
           review: _reviews[i],
@@ -1271,167 +1269,163 @@ class _FixSheetState extends State<_FixSheet> {
         _debtId == null &&
         _paidLoanId == null;
     final blocked = needsKind || needsDebt;
-    return Padding(
-      padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              'Photo ${widget.position} of ${widget.total}',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: <Widget>[
-                Semantics(
-                  button: true,
-                  label: 'See the photo big',
-                  child: GestureDetector(
-                    onTap: _showPhoto,
-                    child: Container(
-                      width: 104,
-                      height: 136,
-                      decoration: BoxDecoration(
-                        color: Colors.black,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Image.file(File(_d.photoPath),
-                          fit: BoxFit.cover, alignment: Alignment.topCenter),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'Photo ${widget.position} of ${widget.total}',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              Semantics(
+                button: true,
+                label: 'See the photo big',
+                child: GestureDetector(
+                  onTap: _showPhoto,
+                  child: Container(
+                    width: 104,
+                    height: 136,
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(14),
                     ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.file(File(_d.photoPath),
+                        fit: BoxFit.cover, alignment: Alignment.topCenter),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      _StatusPill(
-                          status: widget.review.status,
-                          text: widget.review.reason),
-                      const SizedBox(height: 6),
-                      Text('Tap the photo to see it big.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            AmountField(
-              controller: _amount,
-              label: 'Amount',
-              errorText: _amountError,
-              onChanged: (_) => setState(() => _amountError = null),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                alignment: Alignment.centerLeft,
-                backgroundColor: noDate ? warnBg : null,
-                foregroundColor: noDate ? warnFg : null,
-                side: noDate ? BorderSide(color: warnFg, width: 2) : null,
               ),
-              onPressed: _pickDate,
-              icon: const Icon(Icons.event_outlined),
-              label: Text(noDate
-                  ? 'Pick the date on the receipt'
-                  : shortDayLabel(_date!)),
-            ),
-            _label('From', tag: _accountHint),
-            _accountChips(state, _accountId, (id) => setState(() {
-                  _accountId = id;
-                  _accountHint = null;
-                })),
-            if (_d.asksKind) ...<Widget>[
-              _label('What was this?'),
-              // Two by two; tiles in a row share the taller one's height.
-              for (final pair in <List<Widget>>[
-                <Widget>[
-                  _kindTile(TransferKind.spend, Icons.shopping_cart_outlined,
-                      'A spend', 'Bought something', state),
-                  _kindTile(TransferKind.lent, Icons.volunteer_activism_outlined,
-                      'Lent to $_first', 'Owed to me', state),
-                ],
-                <Widget>[
-                  _kindTile(TransferKind.paidBack, Icons.handshake_outlined,
-                      'Paid $_first back', 'I owed them', state),
-                  _kindTile(TransferKind.own, Icons.swap_horiz,
-                      'To my own account', 'Moving my money', state),
-                ],
-              ]) ...<Widget>[
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Expanded(child: pair[0]),
-                      const SizedBox(width: 8),
-                      Expanded(child: pair[1]),
-                    ],
-                  ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    _StatusPill(
+                        status: widget.review.status,
+                        text: widget.review.reason),
+                    const SizedBox(height: 6),
+                    Text('Tap the photo to see it big.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant)),
+                  ],
                 ),
-                const SizedBox(height: 8),
-              ],
-              ..._kindDetails(state),
-            ] else ...<Widget>[
-              ..._typeChips(),
-              ..._noteField(),
+              ),
             ],
-            const SizedBox(height: 16),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  flex: 2,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        padding: const EdgeInsets.symmetric(horizontal: 12)),
-                    onPressed: () => _done(_FixResult.leaveOut),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Leave it out', maxLines: 1, softWrap: false),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 3,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52)),
-                    onPressed:
-                        blocked ? null : () => _done(_FixResult.saveAndNext),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        needsKind
-                            ? 'Pick what this was'
-                            : needsDebt
-                                ? 'Pick who you paid'
-                                : widget.total == 1
-                                    ? 'Save'
-                                    : 'Save and next',
-                        maxLines: 1,
-                        softWrap: false,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          ),
+          const SizedBox(height: 14),
+          AmountField(
+            controller: _amount,
+            label: 'Amount',
+            errorText: _amountError,
+            onChanged: (_) => setState(() => _amountError = null),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              alignment: Alignment.centerLeft,
+              backgroundColor: noDate ? warnBg : null,
+              foregroundColor: noDate ? warnFg : null,
+              side: noDate ? BorderSide(color: warnFg, width: 2) : null,
             ),
-            if (widget.total > 1)
-              TextButton(
-                onPressed: blocked ? null : () => _done(_FixResult.save),
-                child: const Text('Save and go back to the list'),
+            onPressed: _pickDate,
+            icon: const Icon(Icons.event_outlined),
+            label: Text(noDate
+                ? 'Pick the date on the receipt'
+                : shortDayLabel(_date!)),
+          ),
+          _label('From', tag: _accountHint),
+          _accountChips(state, _accountId, (id) => setState(() {
+                _accountId = id;
+                _accountHint = null;
+              })),
+          if (_d.asksKind) ...<Widget>[
+            _label('What was this?'),
+            // Two by two; tiles in a row share the taller one's height.
+            for (final pair in <List<Widget>>[
+              <Widget>[
+                _kindTile(TransferKind.spend, Icons.shopping_cart_outlined,
+                    'A spend', 'Bought something', state),
+                _kindTile(TransferKind.lent, Icons.volunteer_activism_outlined,
+                    'Lent to $_first', 'Owed to me', state),
+              ],
+              <Widget>[
+                _kindTile(TransferKind.paidBack, Icons.handshake_outlined,
+                    'Paid $_first back', 'I owed them', state),
+                _kindTile(TransferKind.own, Icons.swap_horiz,
+                    'To my own account', 'Moving my money', state),
+              ],
+            ]) ...<Widget>[
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: pair[0]),
+                    const SizedBox(width: 8),
+                    Expanded(child: pair[1]),
+                  ],
+                ),
               ),
+              const SizedBox(height: 8),
+            ],
+            ..._kindDetails(state),
+          ] else ...<Widget>[
+            ..._typeChips(),
+            ..._noteField(),
           ],
-        ),
+          const SizedBox(height: 16),
+          Row(
+            children: <Widget>[
+              Expanded(
+                flex: 2,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  onPressed: () => _done(_FixResult.leaveOut),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Leave it out', maxLines: 1, softWrap: false),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 3,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52)),
+                  onPressed:
+                      blocked ? null : () => _done(_FixResult.saveAndNext),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      needsKind
+                          ? 'Pick what this was'
+                          : needsDebt
+                              ? 'Pick who you paid'
+                              : widget.total == 1
+                                  ? 'Save'
+                                  : 'Save and next',
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (widget.total > 1)
+            TextButton(
+              onPressed: blocked ? null : () => _done(_FixResult.save),
+              child: const Text('Save and go back to the list'),
+            ),
+        ],
       ),
     );
   }

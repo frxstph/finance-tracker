@@ -564,7 +564,9 @@ class _IncomeCard extends StatelessWidget {
           compare: true,
           change: s.netIncome - prev.netIncome,
           note: '${rate == null ? '' : 'Savings rate ${rate.toStringAsFixed(1)}% '
-              'of income kept. '}Loan payments aren’t expenses: they lower '
+              'of income kept. '}'
+              '${s.itemsOnLoan.isEmpty ? '' : '${itemsOnLoanNote(s, acctPeso)} '}'
+              'Loan payments aren’t expenses: they lower '
               'Loans payable.',
         ),
       ],
@@ -802,7 +804,8 @@ String statementsText(AppState state, StatementPeriod period,
     ..writeln('Total expenses: ${_plain(i.totalExpenses)}')
     ..writeln('Net income: ${_plain(i.netIncome)}'
         '${i.savingsRate == null ? '' : ' (savings rate ${i.savingsRate!.toStringAsFixed(1)}%)'}')
-    ..writeln('(Loan payments are not expenses here; they lower Loans payable.)')
+    ..writeln('(Loan payments are not expenses here; they lower Loans payable.'
+        '${i.itemsOnLoan.isEmpty ? '' : ' ${itemsOnLoanNote(i, _plain)}'})')
     ..writeln()
     ..writeln('STATEMENT OF CASH FLOWS')
     ..writeln('Cash, beginning: ${_plain(c.beginning)}');
@@ -907,6 +910,12 @@ Future<List<int>> statementsPdf(AppState state, StatementPeriod period,
       for (final l in i.expenses) line(l.label, l.amount),
       line('Total expenses', i.totalExpenses, total: true),
       bottom(i.netIncome >= 0 ? 'Net income' : 'Net loss', i.netIncome),
+      if (i.itemsOnLoan.isNotEmpty)
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 4),
+          child: pw.Text(itemsOnLoanNote(i, _plain),
+              style: base.copyWith(fontSize: 8, color: PdfColors.grey700)),
+        ),
       title('Statement of cash flows', period.range),
       head('Operating activities'),
       for (final l in c.operating) line(l.label, l.amount),

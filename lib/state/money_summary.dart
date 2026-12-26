@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../domain/dates.dart';
 import '../domain/money.dart';
+import '../domain/statements.dart';
 import 'app_state.dart';
 
 /// A plain-text snapshot of where your money stands, written to paste into
@@ -63,7 +64,8 @@ String moneySummaryText(AppState state, {String? bookName, DateTime? now}) {
       'expenses ${p(statement.totalExpenses)}, net income '
       '${p(statement.netIncome)}'
       '${biggest.isEmpty ? '' : ' (biggest: ${biggest.join(', ')})'}. '
-      'Loan payments are not counted as expenses.');
+      'Loan payments are not counted as expenses.'
+      '${statement.itemsOnLoan.isEmpty ? '' : ' ${itemsOnLoanNote(statement, p)}'}');
 
   // Coming up.
   final dues = <String>[

@@ -235,6 +235,10 @@ ThemeData buildTheme(Brightness brightness) {
   );
 }
 
+/// Space around every card on a page: 16 at the sides and 12 above, so they
+/// all line up with the same gap. Pages that use it have no side padding.
+const EdgeInsets cardMargin = EdgeInsets.fromLTRB(16, 12, 16, 0);
+
 /// Tabular figures so amounts line up in lists.
 const List<FontFeature> tabularFigures = <FontFeature>[
   FontFeature.tabularFigures(),

@@ -5,6 +5,7 @@ import '../domain/accounts.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../state/app_state.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/picker_field.dart';
@@ -29,10 +30,8 @@ Future<void> showMoveMoneySheet(
   Bill? fund,
   bool fromSavings = false,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  return showAppSheet<void>(
+    context,
     builder: (_) => _MoveMoneySheet(
       initialFrom: from,
       initialFund: fund,
@@ -304,8 +303,7 @@ class _MoveMoneySheetState extends State<_MoveMoneySheet> {
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

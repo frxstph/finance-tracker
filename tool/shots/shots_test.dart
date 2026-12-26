@@ -66,5 +66,15 @@ void main() {
       await expectLater(find.byType(MaterialApp).first,
           matchesGoldenFile('out/${name}_end.png'));
     });
+    if (!place.key.contains('sheet') && !place.key.contains('PIN')) {
+      testWidgets('${place.key}, whole page', (tester) async {
+        await place.value(tester, await loadState(sampleBook()));
+        tester.view.physicalSize = const Size(1080, 5400);
+        await settle(tester);
+        await settle(tester);
+        await expectLater(find.byType(MaterialApp).first,
+            matchesGoldenFile('out/${name}_tall.png'));
+      });
+    }
   }
 }

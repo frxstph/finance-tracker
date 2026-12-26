@@ -8,6 +8,7 @@ import 'account_form_page.dart';
 import 'accounts_page.dart';
 import 'money_sheets.dart';
 import 'theme.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/count_cash_dialog.dart';
 import 'widgets/parallax_header.dart';
 import 'privacy.dart';
@@ -260,9 +261,8 @@ class _AccountRow extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final state = AppScope.read(context);
     final account = state.accountById(accountId);
-    final action = await showModalBottomSheet<_AccountAction>(
-      context: context,
-      showDragHandle: true,
+    final action = await showAppSheet<_AccountAction>(
+      context,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -351,9 +351,8 @@ class _FundRow extends StatelessWidget {
   final Bill fund;
 
   Future<void> _open(BuildContext context) async {
-    final action = await showModalBottomSheet<_FundAction>(
-      context: context,
-      showDragHandle: true,
+    final action = await showAppSheet<_FundAction>(
+      context,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

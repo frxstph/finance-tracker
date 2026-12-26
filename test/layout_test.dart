@@ -22,11 +22,12 @@ void main() {
     for (final place in places.entries) {
       testWidgets(place.key, (tester) async {
         await place.value(tester, await loadState(sampleBook()));
-        expectClearOfPhoneButtons(tester, place.key);
-        expectCardsLineUp(tester, place.key);
-        await scrollToEnd(tester);
-        expectClearOfPhoneButtons(tester, '${place.key}, at the end');
-        expectCardsLineUp(tester, '${place.key}, at the end');
+        final cards = <(String, Rect)>[];
+        await walkDown(tester, () {
+          expectClearOfPhoneButtons(tester, place.key);
+          cards.addAll(cardRects(tester));
+        });
+        expectCardsLineUp(cards, place.key);
       });
     }
   });
@@ -67,15 +68,20 @@ void main() {
         (tester) async {
       await places[countMode ? 'Dashboard, count mode' : 'Dashboard']!(
           tester, await loadState(sampleBook()));
-      await scrollToEnd(tester);
-      final cards = <Rect>[for (final c in cardRects(tester)) c.$2]
-        ..sort((a, b) => a.top.compareTo(b.top));
-      expect(cards.length, greaterThan(4));
-      for (final a in cards) {
-        final below = cards.where((b) => b.top > a.bottom - 1);
-        if (below.isEmpty) continue;
-        expect(below.first.top - a.bottom, closeTo(12, 0.6));
-      }
+      var checked = 0;
+      await walkDown(tester, () {
+        final cards = cardRects(tester)
+          ..sort((a, b) => a.$2.top.compareTo(b.$2.top));
+        for (final (name, a) in cards) {
+          final below = cards.where((b) => b.$2.top > a.bottom - 1);
+          // The dark card isn't a Card: skip over the gap it fills.
+          if (below.isEmpty || below.first.$2.top - a.bottom > 100) continue;
+          expect(below.first.$2.top - a.bottom, closeTo(12, 0.6),
+              reason: 'between "$name" and "${below.first.$1}"');
+          checked++;
+        }
+      });
+      expect(checked, greaterThan(5));
     });
   }
 

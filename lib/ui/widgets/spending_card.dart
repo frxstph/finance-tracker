@@ -96,7 +96,7 @@ class _SpendingCardState extends State<SpendingCard>
         body = _quarters(context, entries, today);
     }
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      margin: cardMargin,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
         child: Column(

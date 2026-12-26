@@ -95,6 +95,8 @@ FakeRepository sampleBook() {
         months: 6,
         startMonth: month(0),
         dueDay: 28,
+        gotItem: true,
+        category: 'household',
       ),
       Loan(
         id: 2,

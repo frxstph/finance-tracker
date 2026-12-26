@@ -4,15 +4,12 @@ import 'package:flutter/services.dart';
 import '../data/books.dart';
 import '../state/app_state.dart';
 import '../state/books_controller.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/dialogs.dart';
 
 /// "Switch books": every book, the open one ticked, and Add books.
 Future<void> showBooksSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (_) => const _BooksSheet(),
-  );
+  return showAppSheet<void>(context, builder: (_) => const _BooksSheet());
 }
 
 Widget _letter(BuildContext context, String name) {

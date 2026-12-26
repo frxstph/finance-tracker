@@ -76,8 +76,15 @@ Open _by(Object? Function(BuildContext context, AppState state) open) =>
 Open _page(Widget page) => _by((context, _) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => page)));
 
+/// [first], then a tap on [what], scrolling down to it when needed.
 Open _then(Open first, Finder Function() what) => (tester, state) async {
       await first(tester, state);
+      var found = what().evaluate().isNotEmpty;
+      if (!found) {
+        await walkDown(tester, () {}, until: () {
+          return found = what().evaluate().isNotEmpty;
+        });
+      }
       final f = what();
       await tester.ensureVisible(f);
       await settle(tester);

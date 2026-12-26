@@ -385,19 +385,43 @@ List<(String, Rect)> cardRects(WidgetTester tester) {
   return out;
 }
 
-/// Cards on one page share the same left and right edges; two side by side
-/// share the outer ones.
-void expectCardsLineUp(WidgetTester tester, String on) {
-  final cards = cardRects(tester);
+/// Goes down the top page or sheet about half a screen at a time, from the
+/// top to the very end, and runs [look] at each stop. Lists only build what's
+/// near the screen, so looking at the two ends misses the middle. Stops early
+/// once [until] is true.
+Future<void> walkDown(WidgetTester tester, void Function() look,
+    {bool Function()? until}) async {
+  look();
+  for (var stop = 0; stop < 40; stop++) {
+    var moved = false;
+    for (final e in find.byType(Scrollable).evaluate().toList()) {
+      if (!_onTopRoute(e)) continue;
+      final pos = ((e as StatefulElement).state as ScrollableState).position;
+      if (pos.axis != Axis.vertical || !pos.hasContentDimensions) continue;
+      if (pos.pixels >= pos.maxScrollExtent - 0.5) continue;
+      final next = pos.pixels + 320;
+      pos.jumpTo(next < pos.maxScrollExtent ? next : pos.maxScrollExtent);
+      moved = true;
+    }
+    await tester.pump(const Duration(milliseconds: 250));
+    if (!moved) return;
+    look();
+    if (until != null && until()) return;
+  }
+}
+
+/// [cards] (from every stop on one page) share the same left and right
+/// edges; two side by side share the outer ones.
+void expectCardsLineUp(List<(String, Rect)> cards, String on) {
   if (cards.isEmpty) return;
   final left = cards.map((c) => c.$2.left).reduce((a, b) => a < b ? a : b);
   final right = cards.map((c) => c.$2.right).reduce((a, b) => a > b ? a : b);
-  final off = <String>[
+  final off = <String>{
     for (final (name, r) in cards)
       if ((r.left - left).abs() > 0.5 && (r.right - right).abs() > 0.5)
         '"$name" is at ${r.left.round()}–${r.right.round()}, the others at '
             '${left.round()}–${right.round()}',
-  ];
+  };
   expect(off, isEmpty, reason: '$on: cards that don’t line up');
   expect(left, closeTo(phoneWidth - right, 0.5),
       reason: '$on: more space on one side than the other');
