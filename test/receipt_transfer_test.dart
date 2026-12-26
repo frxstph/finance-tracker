@@ -145,7 +145,35 @@ void main() {
         'Pick who you paid back');
     d.debtId = 3;
     expect(d.typeLabel, 'Paid Maria back');
+    expect(d.isPlainEntry, isFalse);
     expect(reviewDrafts(<ImportDraft>[d], const <Entry>[], today).single.status,
         isNot(ImportStatus.needsFix));
+  });
+
+  test('paying a loan back is saved as a payment on that loan', () {
+    final g = parseReceipt(bankTransfer, today: today);
+    final d = ImportDraft(photoPath: 'x.jpg', guess: g)
+      ..kind = TransferKind.paidBack
+      ..paidLoanId = 8;
+    expect(reviewDrafts(<ImportDraft>[d], const <Entry>[], today).single.status,
+        isNot(ImportStatus.needsFix));
+    expect(d.isPlainEntry, isTrue);
+    expect(d.entryType, EntryType.loanPayment);
+    expect(d.loanId, 8);
+    expect(d.billId, isNull);
+    // Changed to a spend: no longer tied to the loan.
+    d.kind = TransferKind.spend;
+    expect(d.entryType, EntryType.oneTime);
+    expect(d.loanId, isNull);
+  });
+
+  test('whose loan it is, by first name', () {
+    expect(samePerson('Maria', 'Maria Santos'), isTrue);
+    expect(samePerson('Loan from Maria', 'MARIA S.'), isTrue);
+    expect(samePerson('Maria’s loan', 'Maria Santos'), isTrue);
+    expect(samePerson('Mariano', 'Maria Santos'), isFalse);
+    expect(samePerson('Sample bank loan', 'Maria Santos'), isFalse);
+    expect(samePerson('Juan', 'JU…N S.'), isFalse);
+    expect(samePerson('Maria', ''), isFalse);
   });
 }

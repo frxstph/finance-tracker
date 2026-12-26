@@ -38,14 +38,34 @@ import 'statements_page.dart';
 /// and every bill and loan payment is made, month by month up to the
 /// selected one.
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({super.key, required this.planAhead});
+
+  /// Today (false) or Plan ahead (true). The tab bar owns it, so pressing
+  /// Dashboard can go back to Today.
+  final ValueNotifier<bool> planAhead;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  bool _forecast = false;
+  bool get _forecast => widget.planAhead.value;
+
+  void _onPlanAhead() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.planAhead.addListener(_onPlanAhead);
+  }
+
+  @override
+  void dispose() {
+    widget.planAhead.removeListener(_onPlanAhead);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,13 +99,13 @@ class _DashboardPageState extends State<DashboardPage> {
                     ChoiceChip(
                       label: const Text('Today'),
                       selected: !_forecast,
-                      onSelected: (_) => setState(() => _forecast = false),
+                      onSelected: (_) => widget.planAhead.value = false,
                     ),
                     ChoiceChip(
                       avatar: const Icon(Icons.auto_graph, size: 18),
                       label: const Text('Plan ahead'),
                       selected: _forecast,
-                      onSelected: (_) => setState(() => _forecast = true),
+                      onSelected: (_) => widget.planAhead.value = true,
                     ),
                   ],
                 ),
@@ -1004,7 +1024,7 @@ class _StatementsCard extends StatelessWidget {
     }
 
     return Card(
-      margin: const EdgeInsets.only(top: 12),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
         child: Column(

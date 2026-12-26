@@ -14,7 +14,7 @@ enum TransferKind {
   /// Lent them money: goes to Owed › Owed to me.
   lent,
 
-  /// Paid back money you owed them (one of your I owe items).
+  /// Paid back money you owed them (a loan, or an older I owe item).
   paidBack,
 
   /// Moved money to another account of yours.
@@ -43,7 +43,8 @@ class ImportDraft {
   /// A transfer to a person asks what it was; null until picked.
   TransferKind? kind;
 
-  /// Paid back: which I owe item.
+  /// Paid back: which loan, or which older I owe item. One of the two.
+  int? paidLoanId;
   int? debtId;
 
   /// To my own account: where it went (null = Cash).
@@ -73,9 +74,23 @@ class ImportDraft {
   /// The loan or bill this receipt pays, when recognised.
   final PaymentMatch? match;
 
-  /// The loan or bill to link, when the type is that payment.
-  int? get loanId => type == EntryType.loanPayment ? match?.loanId : null;
-  int? get billId => type == EntryType.bill ? match?.billId : null;
+  bool get _paysLoanBack => kind == TransferKind.paidBack && paidLoanId != null;
+
+  /// What it's saved as: paying a loan back is a loan payment.
+  EntryType get entryType => _paysLoanBack ? EntryType.loanPayment : type;
+
+  /// The loan or bill to link, when it's saved as that payment.
+  int? get loanId => _paysLoanBack
+      ? paidLoanId
+      : (type == EntryType.loanPayment ? match?.loanId : null);
+  int? get billId => !_paysLoanBack && type == EntryType.bill
+      ? match?.billId
+      : null;
+
+  /// Saved as one entry of its own type, the way a receipt is. Lending,
+  /// paying back an older I owe item and moving money have their own steps.
+  bool get isPlainEntry =>
+      kind == null || kind == TransferKind.spend || _paysLoanBack;
 
   /// "Loan payment · GLoan", "Daily", "One-time", "Lent to Maria".
   String get typeLabel {
@@ -123,6 +138,17 @@ class ImportReview {
       status == ImportStatus.ready || status == ImportStatus.check;
 }
 
+/// True when [item] (a loan or I owe item: "Maria", "Loan from Maria") is
+/// about the [person] on a transfer ("Maria Santos"), by first name.
+bool samePerson(String item, String person) {
+  final first = person.trim().toLowerCase().split(RegExp(r'\s+')).first;
+  if (first.length < 2) return false;
+  return item
+      .toLowerCase()
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .contains(first);
+}
+
 /// Days after which a date is worth a second look.
 const int oldAfterDays = 60;
 
@@ -164,7 +190,9 @@ List<ImportReview> reviewDrafts(
           ImportStatus.needsFix, 'Say what this transfer was'));
       continue;
     }
-    if (d.kind == TransferKind.paidBack && d.debtId == null) {
+    if (d.kind == TransferKind.paidBack &&
+        d.debtId == null &&
+        d.paidLoanId == null) {
       out.add(const ImportReview(
           ImportStatus.needsFix, 'Pick who you paid back'));
       continue;
