@@ -1,6 +1,5 @@
 import 'package:finance_tracker/domain/dates.dart';
 import 'package:finance_tracker/domain/models.dart';
-import 'package:finance_tracker/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_app.dart';
