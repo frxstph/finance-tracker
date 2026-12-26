@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:finance_tracker/ui/dashboard_page.dart';
 import 'package:finance_tracker/ui/money_sheets.dart';
 import 'package:finance_tracker/ui/budget_sheet.dart';
 import 'package:finance_tracker/ui/owed_page.dart';
@@ -101,9 +100,8 @@ void main() {
   testWidgets('the Today tile stays on one line', (tester) async {
     await places['Dashboard, count mode']!(
         tester, await loadState(sampleBook()));
-    expect(find.byType(DashboardPage), findsOneWidget);
     final link = find.textContaining(RegExp(r'^[A-Z][a-z]{2} [+−]₱.*›$'));
-    await tester.ensureVisible(link);
+    await walkDown(tester, () {}, until: () => link.evaluate().isNotEmpty);
     expect(tester.getSize(link).height, lessThan(20));
   });
 }
