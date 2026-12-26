@@ -245,7 +245,7 @@ class _EntriesPageState extends State<EntriesPage> {
       else
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Row(
           children: <Widget>[
             ActionChip(

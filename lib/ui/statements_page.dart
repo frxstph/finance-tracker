@@ -371,11 +371,9 @@ Widget _columns(BuildContext context, String now, String? before) {
       ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
   return Row(children: <Widget>[
     const Spacer(),
-    SizedBox(width: 84, child: Text(now, textAlign: TextAlign.end, style: style)),
+    _number(Text(now, style: style)),
     if (before != null)
-      SizedBox(
-          width: 66,
-          child: Text('vs $before', textAlign: TextAlign.end, style: style)),
+      _number(Text('vs $before', style: style), width: _changeWidth),
   ]);
 }
 
@@ -399,31 +397,46 @@ Widget _section(BuildContext context, String title, String hint) {
   );
 }
 
-/// "▲ 1,100" in green when the change is good, red when it isn't.
+/// Room for an amount, and for the change beside it.
+const double _amountWidth = 92;
+const double _changeWidth = 68;
+
+/// A number at the right end of its column. Too long for it, it shrinks; it
+/// never breaks onto a second line.
+Widget _number(Widget text, {double width = _amountWidth}) => SizedBox(
+      width: width,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: text,
+      ),
+    );
+
+/// "▲ 1,100" in green when the change is good, red when it isn't. In whole
+/// pesos: this column is for a quick look, the exact amount is beside it.
 Widget _delta(BuildContext context, int? change, {bool goodIfUp = true}) {
-  if (change == null) return const SizedBox(width: 66);
+  if (change == null) return const SizedBox(width: _changeWidth);
   final theme = Theme.of(context);
-  if (change == 0 || amountsHidden.value) {
-    return SizedBox(
-      width: 66,
-      child: Text(change == 0 ? 'same' : '',
-          textAlign: TextAlign.end,
+  final pesos = (change.abs() + 50) ~/ 100 * 100;
+  if (pesos == 0 || amountsHidden.value) {
+    return _number(
+      Text(pesos == 0 ? 'same' : '',
           style: theme.textTheme.labelSmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      width: _changeWidth,
     );
   }
   final up = change > 0;
   final good = up == goodIfUp;
-  return SizedBox(
-    width: 66,
-    child: Text(
-      '${up ? '▲' : '▼'} ${acct(change.abs())}',
-      textAlign: TextAlign.end,
+  return _number(
+    Text(
+      '${up ? '▲' : '▼'} ${acct(pesos)}',
       style: theme.textTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w700,
         color: good ? incomeColor(context) : debtColor(context),
       ),
     ),
+    width: _changeWidth,
   );
 }
 
@@ -460,9 +473,7 @@ Widget _row(
             child: Text(label, style: style),
           ),
         ),
-        SizedBox(
-            width: 84,
-            child: Text(acct(amount), textAlign: TextAlign.end, style: style)),
+        _number(Text(acct(amount), style: style)),
         if (compare) _delta(context, change, goodIfUp: goodIfUp),
       ],
     ),
@@ -492,13 +503,16 @@ Widget _bottomLine(BuildContext context, String label, int amount,
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w800)),
           ),
-          Text(
-            acctPeso(amount),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: amount >= 0 ? incomeColor(context) : debtColor(context),
-              fontFeatures: tabularFigures,
+          _number(
+            Text(
+              acctPeso(amount),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: amount >= 0 ? incomeColor(context) : debtColor(context),
+                fontFeatures: tabularFigures,
+              ),
             ),
+            width: 116,
           ),
           if (compare) _delta(context, change),
         ]),
@@ -563,8 +577,7 @@ class _IncomeCard extends StatelessWidget {
           s.netIncome,
           compare: true,
           change: s.netIncome - prev.netIncome,
-          note: '${rate == null ? '' : 'Savings rate ${rate.toStringAsFixed(1)}% '
-              'of income kept. '}'
+          note: '${rate == null ? '' : rate < 0 ? 'Spent ${(-rate).toStringAsFixed(1)}% more than came in. ' : 'Savings rate ${rate.toStringAsFixed(1)}% of income kept. '}'
               '${s.itemsOnLoan.isEmpty ? '' : '${itemsOnLoanNote(s, acctPeso)} '}'
               'Loan payments aren’t expenses: they lower '
               'Loans payable.',

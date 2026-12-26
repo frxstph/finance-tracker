@@ -490,6 +490,10 @@ class _BooksPage extends StatelessWidget {
     }
   }
 
+  /// The line under a book's name; no empty line when there's nothing to say.
+  Widget? _note(List<String> parts) =>
+      parts.isEmpty ? null : Text(parts.join(' · '));
+
   @override
   Widget build(BuildContext context) {
     final books = BooksScope.of(context);
@@ -502,11 +506,11 @@ class _BooksPage extends StatelessWidget {
             ListTile(
               leading: _letter(context, b.name),
               title: Text(b.name),
-              subtitle: Text(<String>[
+              subtitle: _note(<String>[
                 if (b.id == books.active.id) 'Open now',
                 if (b.locked) 'Own PIN',
                 if (b.id == 1) 'Your first books',
-              ].join(' · ')),
+              ]),
               trailing: PopupMenuButton<_BookAction>(
                 onSelected: (a) => _act(context, b, a),
                 itemBuilder: (_) => <PopupMenuEntry<_BookAction>>[

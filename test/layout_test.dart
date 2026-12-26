@@ -11,19 +11,21 @@ import 'support/places.dart';
 import 'support/sample_book.dart';
 
 /// Opens every page and bottom sheet on a phone like the real one and checks
-/// that nothing you tap is behind the phone's own bars and that the cards
-/// line up. A text or row that doesn't fit fails on its own.
+/// that nothing you tap is behind the phone's own bars, that amounts are on
+/// one line and that the cards line up. A row that spills over fails on its
+/// own.
 void main() {
   setUpAll(loadAppFonts);
   tearDown(() => owedShowsToMe.value = false);
 
-  group('clear of the phone’s buttons, cards lined up:', () {
+  group('fits the phone:', () {
     for (final place in places.entries) {
       testWidgets(place.key, (tester) async {
         await place.value(tester, await loadState(sampleBook()));
         final cards = <(String, Rect)>[];
         await walkDown(tester, () {
           expectClearOfPhoneButtons(tester, place.key);
+          expectAmountsWhole(tester, place.key);
           cards.addAll(cardRects(tester));
         });
         expectCardsLineUp(cards, place.key);

@@ -227,6 +227,11 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+    // The same 16 on both sides (Material's default is 24 on the right), so
+    // rows end where the cards and texts around them do.
+    listTileTheme: const ListTileThemeData(
+      contentPadding: EdgeInsets.symmetric(horizontal: 16),
+    ),
     popupMenuTheme: PopupMenuThemeData(
       color: scheme.surfaceContainerLowest,
       surfaceTintColor: Colors.transparent,

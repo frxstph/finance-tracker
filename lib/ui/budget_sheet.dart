@@ -141,7 +141,8 @@ class _BudgetSheetState extends State<_BudgetSheet> {
                     child: OutlinedButton(
                       onPressed: _saving ? null : () => _save(remove: true),
                       style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48)),
+                          minimumSize: const Size.fromHeight(48),
+                          padding: const EdgeInsets.symmetric(horizontal: 12)),
                       child: const FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text('No budget', maxLines: 1, softWrap: false),

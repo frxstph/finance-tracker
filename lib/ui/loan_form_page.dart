@@ -423,11 +423,15 @@ class _LoanFormPageState extends State<LoanFormPage> {
             ),
             if (preview != null) ...<Widget>[
               const SizedBox(height: 8),
-              Text(
-                preview,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontFeatures: tabularFigures,
-                  fontWeight: FontWeight.w600,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  preview,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontFeatures: tabularFigures,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

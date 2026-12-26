@@ -293,7 +293,7 @@ class _IncomeTile extends StatelessWidget {
     return ListTile(
       title: Text(source.name),
       subtitle: Text(
-        '${peso(source.amount)} · every ${ordinalDay(source.day)}',
+        '${peso(source.amount)} · ${ordinalDay(source.day)}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodyMedium?.copyWith(
@@ -444,12 +444,14 @@ class _BillTile extends StatelessWidget {
       subtitle: bill.savings
           ? Text(
               '${_statusLine(st, month)}\n'
-              'Saved so far ${peso(savedSoFar)}'
-              '${bill.keptIn.trim().isEmpty ? '' : ' · in ${bill.keptIn.trim()}'}',
+              '${peso(savedSoFar)} saved'
+              '${bill.keptIn.trim().isEmpty ? '' : ' · ${bill.keptIn.trim()}'}',
               style: lineStyle,
             )
           : Text(_statusLine(st, month), style: lineStyle),
       isThreeLine: bill.savings,
+      // Same as the income rows, so every ⋮ is in one line.
+      contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
       onTap: () => showEditBillForm(context, bill),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

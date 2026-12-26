@@ -104,7 +104,10 @@ class _DashboardPageState extends State<DashboardPage> {
                       onSelected: (_) => widget.planAhead.value = false,
                     ),
                     ChoiceChip(
-                      avatar: const Icon(Icons.auto_graph, size: 18),
+                      // Its place is taken by the check once picked.
+                      avatar: _forecast
+                          ? null
+                          : const Icon(Icons.auto_graph, size: 18),
                       label: const Text('Plan ahead'),
                       selected: _forecast,
                       onSelected: (_) => widget.planAhead.value = true,
@@ -1547,7 +1550,7 @@ class _BudgetCard extends StatelessWidget {
       line = 'Daily and one-time spending is past this month’s budget.';
     } else if (b.daysLeft > 0) {
       line = '${peso(b.spent)} spent · ${b.daysLeft} '
-          '${b.daysLeft == 1 ? 'day' : 'days'} left · about '
+          '${b.daysLeft == 1 ? 'day' : 'days'} left · '
           '${peso(b.perDay)} a day';
     } else {
       line = '${peso(b.spent)} spent';

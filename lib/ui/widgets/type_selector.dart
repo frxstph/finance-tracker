@@ -87,7 +87,7 @@ class _TypeTile extends StatelessWidget {
                       Icon(iconForType(type), size: 22, color: scheme.onSurface),
                       const SizedBox(height: 4),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(

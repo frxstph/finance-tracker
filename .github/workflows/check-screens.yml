@@ -30,6 +30,6 @@ jobs:
         run: |
           git config user.name "Claude"
           git config user.email "noreply@anthropic.com"
-          git add -f tool/shots/out/*.png
+          git add -f -A tool/shots/out
           git commit -q -m "wip: pictures" || exit 0
           git push -q

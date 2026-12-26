@@ -1,5 +1,8 @@
 // Temporary: pictures of every screen, with made-up names and amounts.
+import 'dart:io';
+
 import 'package:finance_tracker/ui/owed_page.dart';
+import 'package:finance_tracker/ui/statements_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,6 +56,20 @@ void main() {
     phoneFrame = phone;
   });
   tearDown(() => owedShowsToMe.value = false);
+
+  testWidgets('pdf', (tester) async {
+    await tester.runAsync(() async {
+      final state = await loadState(sampleBook());
+      final now = DateTime.now();
+      final bytes = await statementsPdf(
+          state, StatementPeriod.month(state.currentMonthKey, now),
+          bookName: 'Personal');
+      File('tool/shots/out/statements.pdf').writeAsBytesSync(bytes);
+      File('tool/shots/out/statements.txt').writeAsStringSync(statementsText(
+          state, StatementPeriod.month(state.currentMonthKey, now),
+          bookName: 'Personal'));
+    });
+  });
 
   var n = 0;
   for (final place in places.entries) {

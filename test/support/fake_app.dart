@@ -360,6 +360,33 @@ void expectClearOfPhoneButtons(WidgetTester tester, String on) {
   expect(hidden, isEmpty, reason: '$on: something is behind the phone’s bars');
 }
 
+/// Every amount on the top page or sheet is whole: not broken over two lines
+/// ("December +" / "₱1,131.40") and not cut short ("₱2,145.1…").
+void expectAmountsWhole(WidgetTester tester, String on) {
+  final amount = RegExp(r'[▲▼] ?[\d,.]+|[+−(]*₱?\d[\d,]*(?:\.\d\d)?\)?');
+  final wrong = <String>[];
+  for (final e in find.byType(RichText).evaluate()) {
+    if (!_onTopRoute(e)) continue;
+    final p = e.renderObject;
+    if (p is! RenderParagraph || !p.hasSize) continue;
+    final text = p.text.toPlainText();
+    if (!text.contains(RegExp(r'₱|\d,\d{3}'))) continue;
+    final oneLine = p.maxLines == 1 || !p.softWrap;
+    if (oneLine && p.getMaxIntrinsicWidth(double.infinity) > p.size.width + 1) {
+      wrong.add('"$text" is cut short');
+      continue;
+    }
+    for (final m in amount.allMatches(text)) {
+      if (m.end - m.start < 3) continue;
+      final boxes = p.getBoxesForSelection(
+          TextSelection(baseOffset: m.start, extentOffset: m.end));
+      final broken = boxes.any((a) => boxes.any((b) => b.top >= a.bottom - 2));
+      if (broken) wrong.add('"${m[0]}" in "$text" is broken over two lines');
+    }
+  }
+  expect(wrong, isEmpty, reason: '$on: amounts that don’t fit');
+}
+
 /// Where each card on the top page is, without its margin. A card inside
 /// another card is left out.
 List<(String, Rect)> cardRects(WidgetTester tester) {

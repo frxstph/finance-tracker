@@ -53,11 +53,15 @@ class StatCard extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(label,
-                        maxLines: 1, style: theme.textTheme.labelLarge),
+                  // One height, also when a long label shrinks to fit.
+                  child: SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(20),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(label,
+                          maxLines: 1, style: theme.textTheme.labelLarge),
+                    ),
                   ),
                 ),
               ],
