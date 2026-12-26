@@ -1553,7 +1553,6 @@ class _BudgetCard extends StatelessWidget {
       line = '${peso(b.spent)} spent';
     }
     return Card(
-      margin: cardMargin,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => showBudgetSheet(context),
