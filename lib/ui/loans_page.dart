@@ -408,19 +408,20 @@ class _LoanCard extends StatelessWidget {
                         LinearProgressIndicator(value: progress, minHeight: 8),
                   ),
                   const SizedBox(height: 6),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          '${peso(paid)} paid · ${_countText()}',
-                          style: small,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (loan.plan == LoanPlan.monthly)
-                        Text('${peso(loan.installment)} / month',
+                  // Side by side when both fit, else one under the other.
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 12,
+                      children: <Widget>[
+                        Text('${peso(paid)} paid · ${_countText()}',
                             style: small),
-                    ],
+                        if (loan.plan == LoanPlan.monthly)
+                          Text('${peso(loan.installment)} / month',
+                              style: small),
+                      ],
+                    ),
                   ),
 
                   // This month

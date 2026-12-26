@@ -11,6 +11,7 @@ import 'entry_actions.dart';
 import 'entry_detail_page.dart';
 import 'quick_add_page.dart';
 import 'theme.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/empty_state.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/group_card.dart';
@@ -87,9 +88,8 @@ class _EntriesPageState extends State<EntriesPage> {
   Future<void> _entryActions(Entry e) async {
     HapticFeedback.selectionClick();
     final state = AppScope.read(context);
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
+    final action = await showAppSheet<String>(
+      context,
       builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -245,7 +245,7 @@ class _EntriesPageState extends State<EntriesPage> {
       else
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Row(
           children: <Widget>[
             ActionChip(

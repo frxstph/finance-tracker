@@ -1,7 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-const int schemaVersion = 11;
+const int schemaVersion = 12;
 const String databaseFileName = 'finance.db';
 
 const List<String> _schemaV1 = <String>[
@@ -126,6 +126,13 @@ const List<String> _upgradeToV11 = <String>[
   'ALTER TABLE entries ADD COLUMN category TEXT',
 ];
 
+/// Version 12: a loan can be for an item (a phone on installment), with its
+/// expense category, so the Income statement counts it on the day you got it.
+const List<String> _upgradeToV12 = <String>[
+  'ALTER TABLE loans ADD COLUMN got_item INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE loans ADD COLUMN category TEXT',
+];
+
 /// Opens (and creates on first run) the app database: [fileName] is
 /// "finance.db" for the first book, "finance_<id>.db" for others.
 Future<Database> openAppDatabase({String fileName = databaseFileName}) async {
@@ -168,6 +175,9 @@ Future<Database> openAppDatabase({String fileName = databaseFileName}) async {
         await db.execute(sql);
       }
       for (final sql in _upgradeToV11) {
+        await db.execute(sql);
+      }
+      for (final sql in _upgradeToV12) {
         await db.execute(sql);
       }
     },
@@ -219,6 +229,11 @@ Future<Database> openAppDatabase({String fileName = databaseFileName}) async {
       }
       if (oldVersion < 11) {
         for (final sql in _upgradeToV11) {
+          await db.execute(sql);
+        }
+      }
+      if (oldVersion < 12) {
+        for (final sql in _upgradeToV12) {
           await db.execute(sql);
         }
       }

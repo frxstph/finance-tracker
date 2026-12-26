@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../domain/dates.dart';
 import '../../state/app_state.dart';
+import 'app_sheet.dart';
 
 /// "‹ December 2026 ⌄ ›" — changes the selected month for the whole app.
 ///
@@ -109,12 +110,7 @@ String shortMonthName(DateTime d) => monthLabel(d).substring(0, 3);
 /// Month picker: a year with its twelve months. Months with entries are
 /// dark, months without are grey; the selected month is filled.
 Future<void> showMonthPicker(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    useSafeArea: true,
-    builder: (_) => const _MonthPickerSheet(),
-  );
+  return showAppSheet<void>(context, builder: (_) => const _MonthPickerSheet());
 }
 
 class _MonthPickerSheet extends StatefulWidget {

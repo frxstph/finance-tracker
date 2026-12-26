@@ -96,7 +96,7 @@ class _SpendingCardState extends State<SpendingCard>
         body = _quarters(context, entries, today);
     }
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      margin: cardMargin,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
         child: Column(
@@ -222,7 +222,7 @@ class _SpendingCardState extends State<SpendingCard>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _headline(context, total,
-            'Everyday spending, last 30 days · about ${peso(total ~/ 30 ~/ 100 * 100)} a day'),
+            'Everyday spending, last 30 days · ${peso(total ~/ 30 ~/ 100 * 100)} a day'),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,

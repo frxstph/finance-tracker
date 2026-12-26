@@ -36,6 +36,8 @@ class StatCard extends StatelessWidget {
     );
     final valueHeight = (valueStyle?.fontSize ?? 24) * 1.4;
     return Card(
+      // The grid sets the gaps.
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -51,10 +53,15 @@ class StatCard extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.labelLarge,
-                    overflow: TextOverflow.ellipsis,
+                  // One height, also when a long label shrinks to fit.
+                  child: SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(20),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(label,
+                          maxLines: 1, style: theme.textTheme.labelLarge),
+                    ),
                   ),
                 ),
               ],

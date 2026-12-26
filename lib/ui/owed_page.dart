@@ -12,6 +12,7 @@ import 'money_sheets.dart';
 import 'theme.dart';
 import 'widgets/account_chips.dart';
 import 'widgets/amount_field.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/entry_tile.dart';
 import 'widgets/month_switcher.dart';
@@ -627,12 +628,8 @@ class _PayDebtDialogState extends State<_PayDebtDialog> {
 /// someone who owes you on Owed to me.
 Future<void> showAddOwed(BuildContext context, {required bool toMe}) async {
   if (!toMe) return showNewLoanForm(context);
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => const _AddOwedToMeSheet(),
-  );
+  await showAppSheet<void>(context,
+      builder: (_) => const _AddOwedToMeSheet());
 }
 
 class _AddOwedToMeSheet extends StatefulWidget {
@@ -714,8 +711,7 @@ class _AddOwedToMeSheetState extends State<_AddOwedToMeSheet> {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

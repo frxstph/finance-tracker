@@ -3,17 +3,13 @@ import 'package:flutter/material.dart';
 import '../domain/money.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/amount_field.dart';
 import 'widgets/dialogs.dart';
 
 /// Set, change or remove the everyday budget.
 Future<void> showBudgetSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => const _BudgetSheet(),
-  );
+  return showAppSheet<void>(context, builder: (_) => const _BudgetSheet());
 }
 
 class _BudgetSheet extends StatefulWidget {
@@ -85,8 +81,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
           ),
         );
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -146,7 +141,8 @@ class _BudgetSheetState extends State<_BudgetSheet> {
                     child: OutlinedButton(
                       onPressed: _saving ? null : () => _save(remove: true),
                       style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48)),
+                          minimumSize: const Size.fromHeight(48),
+                          padding: const EdgeInsets.symmetric(horizontal: 12)),
                       child: const FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text('No budget', maxLines: 1, softWrap: false),

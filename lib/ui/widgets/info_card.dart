@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 /// One action at the bottom of an [InfoCard].
 class InfoCardAction {
   const InfoCardAction(this.label, this.onPressed, {this.muted = false});
@@ -54,7 +56,7 @@ class InfoCard extends StatelessWidget {
   /// Small widget at the right end of the title row, such as a pill.
   final Widget? trailing;
 
-  /// Space around the card; defaults to the Dashboard's.
+  /// Space around the card; [cardMargin] when left out.
   final EdgeInsetsGeometry? margin;
 
   @override
@@ -69,7 +71,7 @@ class InfoCard extends StatelessWidget {
           ?.copyWith(fontWeight: FontWeight.w600),
     );
     return Card(
-      margin: margin ?? const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      margin: margin ?? cardMargin,
       color: color,
       clipBehavior: Clip.antiAlias,
       child: InkWell(

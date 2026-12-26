@@ -6,6 +6,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/coin_pal.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/save_pulse.dart';
@@ -466,9 +467,8 @@ class _DayButton extends StatelessWidget {
   }
 
   Future<void> _pick(BuildContext context) async {
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
+    final picked = await showAppSheet<int>(
+      context,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

@@ -15,6 +15,8 @@ import 'owed_page.dart';
 import 'pay_pages.dart';
 import 'money_sheets.dart';
 import 'budget_sheet.dart';
+import 'widgets/amount_field.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/due_day_nudge.dart';
 import 'widgets/info_card.dart';
 import 'widgets/spending_card.dart';
@@ -88,7 +90,7 @@ class _DashboardPageState extends State<DashboardPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: <Widget>[
               Expanded(
@@ -102,7 +104,10 @@ class _DashboardPageState extends State<DashboardPage> {
                       onSelected: (_) => widget.planAhead.value = false,
                     ),
                     ChoiceChip(
-                      avatar: const Icon(Icons.auto_graph, size: 18),
+                      // Its place is taken by the check once picked.
+                      avatar: _forecast
+                          ? null
+                          : const Icon(Icons.auto_graph, size: 18),
                       label: const Text('Plan ahead'),
                       selected: _forecast,
                       onSelected: (_) => widget.planAhead.value = true,
@@ -125,7 +130,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         if (_forecast)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               'If your monthly income comes in and every bill and loan is '
               'paid on time.',
@@ -135,7 +140,7 @@ class _DashboardPageState extends State<DashboardPage> {
         const DueDayNudge(),
         if (_forecast && forecast == null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               'This month is over, so this shows what actually happened.',
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -145,12 +150,10 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         if (forecast != null) ...<Widget>[
           _ForecastCards(f: forecast),
-          const SizedBox(height: 8),
           _ForecastSteps(
             f: forecast,
             projectedStart: forecast.month != state.currentMonthKey,
           ),
-          const SizedBox(height: 8),
           _WeekBlocksCard(
             month: forecast.month,
             blocks: state.weeksFor(forecast),
@@ -206,7 +209,7 @@ class _PaydayCard extends StatelessWidget {
             : '${peso(perDay)} a day to spare for ${s.days} '
                 'day${s.days == 1 ? '' : 's'}, after every bill.';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: cardMargin,
       child: Semantics(
         container: true,
         child: Container(
@@ -278,70 +281,56 @@ class _CanIBuyCardState extends State<_CanIBuyCard> {
     final after =
         price == null || price <= 0 ? null : safeAfterSpending(widget.s, price);
     final ok = after != null && after.short == 0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text('Can I buy it?',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _price,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                onChanged: (_) => setState(() {}),
-                style: const TextStyle(
-                  fontFamily: displayFont,
-                  fontFamilyFallback: fontFallback,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 20,
+    return Card(
+      margin: cardMargin,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text('Can I buy it?',
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            AmountField(
+              controller: _price,
+              label: 'How much is it?',
+              onChanged: (_) => setState(() {}),
+            ),
+            if (after != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  color: ok
+                      ? scheme.secondaryContainer
+                      : scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                decoration: const InputDecoration(
-                  hintText: 'How much is it?',
-                  prefixText: '₱ ',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      ok ? 'Yes, you can' : 'Not before payday',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: ok ? scheme.primary : scheme.onErrorContainer,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      ok
+                          ? 'You’d still have ${peso(after.perDay ~/ 100 * 100)} '
+                              'a day until payday.'
+                          : 'You’d run ${peso(after.short)} short. Payday is in '
+                              '${widget.s.days} day${widget.s.days == 1 ? '' : 's'}.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
                 ),
               ),
-              if (after != null) ...<Widget>[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  decoration: BoxDecoration(
-                    color: ok
-                        ? scheme.secondaryContainer
-                        : scheme.errorContainer,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        ok ? 'Yes, you can' : 'Not before payday',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: ok ? scheme.primary : scheme.onErrorContainer,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        ok
-                            ? 'You’d still have ${peso(after.perDay ~/ 100 * 100)} '
-                                'a day until payday.'
-                            : 'You’d run ${peso(after.short)} short. Payday is in '
-                                '${widget.s.days} day${widget.s.days == 1 ? '' : 's'}.',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -354,7 +343,6 @@ class _CountAndTodayTiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final state = AppScope.of(context);
     final last = state.lastCountDay;
     String when = 'Not yet';
@@ -366,7 +354,7 @@ class _CountAndTodayTiles extends StatelessWidget {
       when = d <= 0 ? 'Today' : (d == 1 ? 'Yesterday' : '$d days ago');
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: cardMargin,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -381,7 +369,7 @@ class _CountAndTodayTiles extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(child: _todayTile(context, theme, state)),
+            Expanded(child: _todayTile(context, state, narrow: true)),
           ],
         ),
       ),
@@ -389,7 +377,9 @@ class _CountAndTodayTiles extends StatelessWidget {
   }
 }
 
-Widget _todayTile(BuildContext context, ThemeData theme, AppState state) {
+/// Today's result and the month so far. [narrow] for half the width: "Dec"
+/// instead of "December", so it stays on one line.
+Widget _todayTile(BuildContext context, AppState state, {bool narrow = false}) {
   final r = state.dailyResultFor(state.currentMonthKey);
   final today = r.last;
   return _SmallTile(
@@ -399,7 +389,8 @@ Widget _todayTile(BuildContext context, ThemeData theme, AppState state) {
     valueColor: today == null
         ? null
         : (today.net >= 0 ? incomeColor(context) : debtColor(context)),
-    link: '${DateFormat('MMMM').format(DateTime.now())} ${plusMinusPeso(r.total)} ›',
+    link: '${DateFormat(narrow ? 'MMM' : 'MMMM').format(DateTime.now())} '
+        '${plusMinusPeso(r.total)} ›',
     onTap: () => showDailyResultPage(context),
   );
 }
@@ -410,13 +401,9 @@ class _TodayResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final state = AppScope.of(context);
     if (state.incomes.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: _todayTile(context, theme, state),
-    );
+    return Padding(padding: cardMargin, child: _todayTile(context, state));
   }
 }
 
@@ -447,7 +434,7 @@ class _SmallTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -463,13 +450,22 @@ class _SmallTile extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(value,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700, color: valueColor)),
+              // One line each: a long amount shrinks instead of wrapping.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(value,
+                    maxLines: 1,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700, color: valueColor)),
+              ),
               const SizedBox(height: 2),
-              Text(link,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.primary, fontWeight: FontWeight.w600)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(link,
+                    maxLines: 1,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.primary, fontWeight: FontWeight.w600)),
+              ),
             ],
           ),
         ),
@@ -698,11 +694,6 @@ class _SafeToSpendCard extends StatelessWidget {
     // A daily budget reads better in whole pesos; round down to stay safe.
     final perDay = s.perDay ~/ 100 * 100;
     final nothing = !short && perDay == 0;
-    final color = short
-        ? debtColor(context)
-        : nothing
-            ? billsColor(context)
-            : incomeColor(context);
     final String headline;
     final String sentence;
     if (short) {
@@ -752,7 +743,7 @@ class _SafeToSpendCard extends StatelessWidget {
       fontFeatures: tabularFigures,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: cardMargin,
       child: Material(
         color: dark ? const Color(0xFF2B2A26) : ink,
         borderRadius: BorderRadius.circular(24),
@@ -861,23 +852,20 @@ class _CardGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: cardMargin,
       child: Column(
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(child: cards[0]),
-              Expanded(child: cards[1]),
-            ],
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(child: cards[2]),
-              Expanded(child: cards[3]),
-            ],
-          ),
+          for (var i = 0; i < cards.length; i += 2) ...<Widget>[
+            if (i > 0) const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(child: cards[i]),
+                const SizedBox(width: 12),
+                Expanded(child: cards[i + 1]),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -904,7 +892,12 @@ class _NowCards extends StatelessWidget {
       if (s.loanDueCount > 0)
         '${s.loanDueCount} ${s.loanDueCount == 1 ? 'loan' : 'loans'} due',
     ];
-    final leftDetail = leftParts.isEmpty ? 'All paid' : leftParts.join(', ');
+    // More than one kind doesn't fit in half the width: just count them.
+    final leftDetail = leftParts.isEmpty
+        ? 'All paid'
+        : leftParts.length == 1
+            ? leftParts.single
+            : '${bills + savings + s.loanDueCount} to pay';
     return _CardGrid(cards: <Widget>[
       StatCard(
         label: 'Cash on hand',
@@ -1028,7 +1021,7 @@ class _StatementsCard extends StatelessWidget {
     }
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      margin: cardMargin,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
         child: Column(
@@ -1074,12 +1067,7 @@ class _StatementsCard extends StatelessWidget {
 /// Left to pay: everything still due this month (bills, loan payments,
 /// savings), each with its Pay or Set aside button.
 Future<void> _showLeftToPay(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetContext) => const _LeftToPaySheet(),
-  );
+  return showAppSheet<void>(context, builder: (_) => const _LeftToPaySheet());
 }
 
 class _LeftToPaySheet extends StatelessWidget {
@@ -1123,80 +1111,78 @@ class _LeftToPaySheet extends StatelessWidget {
           MapEntry<Loan, int>(state.loanById(e.key)!, e.value),
     ];
     final nothing = bills.isEmpty && savings.isEmpty && loans.isEmpty;
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.85),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: 16),
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-              child: Text('Left to pay this month',
-                  style: theme.textTheme.titleLarge),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
-              child: Text(
-                peso(s.leftToPayAmount),
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: s.leftToPayAmount > 0 ? billsColor(context) : null,
-                  fontFeatures: tabularFigures,
-                ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 16),
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            child: Text('Left to pay this month',
+                style: theme.textTheme.titleLarge),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+            child: Text(
+              peso(s.leftToPayAmount),
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: s.leftToPayAmount > 0 ? billsColor(context) : null,
+                fontFeatures: tabularFigures,
               ),
             ),
-            if (nothing)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
-                child: Text('Everything is paid this month.'),
-              ),
-            if (bills.isNotEmpty) ...<Widget>[
-              heading('Bills'),
-              for (final st in bills)
-                row(
-                  st.bill.name,
-                  st.left > 1 ? '${st.left} payments left' : 'This month',
-                  st.leftAmount,
-                  'Pay',
-                  () => showPayBill(context, st.bill),
-                ),
-            ],
-            if (loans.isNotEmpty) ...<Widget>[
-              heading('Loans'),
-              for (final l in loans)
-                row(l.key.name, 'Due this month', l.value, 'Pay',
-                    () => showPayLoan(context, l.key)),
-            ],
-            if (savings.isNotEmpty) ...<Widget>[
-              heading('Savings'),
-              for (final st in savings)
-                row(
-                  st.bill.name,
-                  st.bill.keptIn.trim().isEmpty
-                      ? 'This month'
-                      : 'In ${st.bill.keptIn.trim()}',
-                  st.leftAmount,
-                  'Set aside',
-                  () => showPayBill(context, st.bill),
-                ),
-            ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    HomeShell.showTab(context, 2);
-                  },
-                  child: const Text('Open the Monthly tab ›'),
-                ),
-              ),
+          ),
+          if (nothing)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Text('Everything is paid this month.'),
             ),
+          if (bills.isNotEmpty) ...<Widget>[
+            heading('Bills'),
+            for (final st in bills)
+              row(
+                st.bill.name,
+                st.left > 1 ? '${st.left} payments left' : 'This month',
+                st.leftAmount,
+                'Pay',
+                () => showPayBill(context, st.bill),
+              ),
           ],
-        ),
+          if (loans.isNotEmpty) ...<Widget>[
+            heading('Loans'),
+            for (final l in loans)
+              row(l.key.name, 'Due this month', l.value, 'Pay',
+                  () => showPayLoan(context, l.key)),
+          ],
+          if (savings.isNotEmpty) ...<Widget>[
+            heading('Savings'),
+            for (final st in savings)
+              row(
+                st.bill.name,
+                st.bill.keptIn.trim().isEmpty
+                    ? 'This month'
+                    : 'In ${st.bill.keptIn.trim()}',
+                st.leftAmount,
+                'Set aside',
+                () => showPayBill(context, st.bill),
+              ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  HomeShell.showTab(context, 2);
+                },
+                child: const Text('Open the Monthly tab ›'),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1237,9 +1223,10 @@ class MonthPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(monthLabel(state.month))),
       body: SafeArea(top: false, child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
           ParallaxHeader(child: Card(
+            margin: cardMargin,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: Column(
@@ -1275,9 +1262,7 @@ class MonthPage extends StatelessWidget {
               ),
             ),
           )),
-          const SizedBox(height: 8),
           const _BreakdownCard(),
-          const SizedBox(height: 8),
           const SpendingCard(),
         ],
       )),
@@ -1357,7 +1342,7 @@ class _ForecastSteps extends StatelessWidget {
     }
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: cardMargin,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
@@ -1506,7 +1491,7 @@ class _WeekBlocksCard extends StatelessWidget {
     children.add(const SizedBox(height: 8));
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: cardMargin,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
@@ -1531,6 +1516,7 @@ class _WeekBlocksCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          const SizedBox(width: 8),
           Text(amount, style: style?.copyWith(color: color)),
         ],
       ),
@@ -1560,14 +1546,15 @@ class _BudgetCard extends StatelessWidget {
       line = 'Daily and one-time spending is past this month’s budget.';
     } else if (b.daysLeft > 0) {
       line = '${peso(b.spent)} spent · ${b.daysLeft} '
-          '${b.daysLeft == 1 ? 'day' : 'days'} left · about '
+          '${b.daysLeft == 1 ? 'day' : 'days'} left · '
           '${peso(b.perDay)} a day';
     } else {
       line = '${peso(b.spent)} spent';
     }
     return Card(
+      margin: cardMargin,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => showBudgetSheet(context),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -1727,7 +1714,7 @@ class _BreakdownCard extends StatelessWidget {
     final amountStyle =
         theme.textTheme.bodyLarge?.copyWith(fontFeatures: tabularFigures);
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: cardMargin,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(

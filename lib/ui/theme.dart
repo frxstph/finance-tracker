@@ -9,7 +9,7 @@ import '../domain/money.dart';
 const Color seedColor = Color(0xFF2E7D5B);
 
 /// App version shown in settings. Keep in sync with pubspec.yaml.
-const String appVersion = '1.33.1';
+const String appVersion = '1.33.2';
 
 /// Bundled fonts (see pubspec.yaml). Outfit for big numbers and titles,
 /// Inter for the rest. InterExt is the fallback that carries ₱.
@@ -227,6 +227,11 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+    // The same 16 on both sides (Material's default is 24 on the right), so
+    // rows end where the cards and texts around them do.
+    listTileTheme: const ListTileThemeData(
+      contentPadding: EdgeInsets.symmetric(horizontal: 16),
+    ),
     popupMenuTheme: PopupMenuThemeData(
       color: scheme.surfaceContainerLowest,
       surfaceTintColor: Colors.transparent,
@@ -234,6 +239,10 @@ ThemeData buildTheme(Brightness brightness) {
     ),
   );
 }
+
+/// Space around every card on a page: 16 at the sides and 12 above, so they
+/// all line up with the same gap. Pages that use it have no side padding.
+const EdgeInsets cardMargin = EdgeInsets.fromLTRB(16, 12, 16, 0);
 
 /// Tabular figures so amounts line up in lists.
 const List<FontFeature> tabularFigures = <FontFeature>[

@@ -30,6 +30,7 @@ import 'settings_page.dart';
 import 'setup_page.dart';
 import 'track_mode_page.dart';
 import 'count_money_page.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/celebration.dart';
 import 'widgets/count_cash_dialog.dart';
 import 'widgets/dialogs.dart';
@@ -345,9 +346,8 @@ class _HomeShellState extends State<HomeShell>
 
   /// On the Monthly tab, ask whether to add income, a bill or savings.
   Future<void> _chooseMonthlyAdd() async {
-    final choice = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
+    final choice = await showAppSheet<int>(
+      context,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -415,9 +415,8 @@ class _HomeShellState extends State<HomeShell>
   /// The middle Scan button: a sheet with the ways to add a spend.
   Future<void> _openScan() async {
     final theme = Theme.of(context);
-    final choice = await showModalBottomSheet<_ScanChoice>(
-      context: context,
-      showDragHandle: true,
+    final choice = await showAppSheet<_ScanChoice>(
+      context,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

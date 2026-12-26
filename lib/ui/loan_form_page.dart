@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../domain/categories.dart';
 import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
@@ -10,6 +11,7 @@ import '../state/app_state.dart';
 import 'theme.dart';
 import 'widgets/account_chips.dart';
 import 'widgets/amount_field.dart';
+import 'widgets/category_picker.dart';
 import 'widgets/dialogs.dart';
 import 'widgets/photo_section.dart';
 
@@ -36,9 +38,22 @@ Future<void> showEditLoanForm(BuildContext context, Loan loan) {
   );
 }
 
+/// What a loan got you: money (into an account), an item (an expense on the
+/// day you got it), or nothing new because it's from before the app.
+enum _Got {
+  money('Money', 'Added to your balance today.'),
+  item('An item', 'Counts as an expense on the day you got it.'),
+  older('Older loan',
+      'From before you used the app. Only what you owe is added.');
+
+  const _Got(this.label, this.help);
+
+  final String label;
+  final String help;
+}
+
 /// Add or edit a loan: one-time or installment, who it's from, the total,
-/// when it's paid back, and (for a new loan) which account the money went
-/// into.
+/// when it's paid back, and what you got for it.
 class LoanFormPage extends StatefulWidget {
   const LoanFormPage({
     super.key,
@@ -67,10 +82,19 @@ class _LoanFormPageState extends State<LoanFormPage> {
   String? _dueDayError;
   LoanPlan _plan = LoanPlan.full;
   String _startMonth = monthKey(addMonths(DateTime.now(), 1));
-  bool _addToCash = true;
 
-  /// Where a new loan's money went; null = Cash.
+  /// What it got you. Null while editing a loan whose money is already in
+  /// your balance: that has its own entry.
+  _Got? _got = _Got.money;
+
+  /// Money: where it went; null = Cash.
   int? _accountId;
+
+  /// An item: the day you got it, and its expense category. While
+  /// [_categoryAuto], the category follows the name.
+  DateTime _gotOn = DateTime.now();
+  ExpenseCategory? _category;
+  bool _categoryAuto = true;
   PhotoChange _photoChange = PhotoChange.keep;
   String? _newPhotoPath;
   bool _saving = false;
@@ -100,8 +124,28 @@ class _LoanFormPageState extends State<LoanFormPage> {
       _months.text = l.plan == LoanPlan.monthly ? '${l.months}' : '';
       _startMonth = l.startMonth;
       _dueDay.text = l.dueDay == null ? '' : '${l.dueDay}';
-      _addToCash = false;
+      final state = AppScope.read(context);
+      final moneyCameIn = state.allEntries.any(
+          (e) => e.loanId == l.id && e.type == EntryType.loanReceived);
+      _got = moneyCameIn ? null : (l.gotItem ? _Got.item : _Got.older);
+      if (isValidDateKey(l.created)) _gotOn = parseDateKey(l.created);
+      _category = ExpenseCategory.fromDb(l.category);
+      _categoryAuto = _category == null;
+      if (_categoryAuto) _category = state.suggestCategory(l.name);
     }
+  }
+
+  Future<void> _pickGotOn() async {
+    final now = DateTime.now();
+    final first = DateTime(now.year - 10);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _gotOn,
+      firstDate: _gotOn.isBefore(first) ? _gotOn : first,
+      lastDate: _gotOn.isAfter(now) ? _gotOn : now,
+      helpText: 'Day you got it',
+    );
+    if (picked != null && mounted) setState(() => _gotOn = picked);
   }
 
   @override
@@ -205,15 +249,19 @@ class _LoanFormPageState extends State<LoanFormPage> {
 
     final state = AppScope.read(context);
     final existing = widget.existing;
+    final item = _got == _Got.item;
+    final category = item ? _category?.dbValue : null;
     final loan = existing == null
         ? Loan(
             name: name,
             principal: amount,
-            created: todayKey(),
+            created: item ? dateKey(_gotOn) : todayKey(),
             plan: _plan,
             months: months,
             startMonth: _startMonth,
             dueDay: dueDay,
+            gotItem: item,
+            category: category,
           )
         : existing.copyWith(
             dueDay: dueDay,
@@ -223,13 +271,17 @@ class _LoanFormPageState extends State<LoanFormPage> {
             plan: _plan,
             months: months,
             startMonth: _startMonth,
+            created: item ? dateKey(_gotOn) : null,
+            gotItem: item,
+            category: category,
+            clearCategory: category == null,
           );
 
     setState(() => _saving = true);
     try {
       await state.saveLoan(
         loan,
-        addToCash: !_isEditing && _addToCash,
+        addToCash: !_isEditing && _got == _Got.money,
         accountId: _accountId,
         photoChange: _photoChange,
         newPhotoPath: _newPhotoPath,
@@ -300,6 +352,10 @@ class _LoanFormPageState extends State<LoanFormPage> {
             autofocus: !_isEditing,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
+            onChanged: (text) {
+              if (!_categoryAuto) return;
+              setState(() => _category = state.suggestCategory(text));
+            },
             decoration: InputDecoration(
               labelText: 'Name',
               hintText: 'Who or what the loan is from',
@@ -317,11 +373,13 @@ class _LoanFormPageState extends State<LoanFormPage> {
           ),
           if (_plan == LoanPlan.full) ...<Widget>[
             const SizedBox(height: 16),
-            _PayByField(
+            _DateBox(
+              label: 'Pay by',
               text: _payBy == null
                   ? 'Any day in ${monthLabel(parseMonthKey(_startMonth))}'
                   : dayLabel(_payBy!),
               onTap: _pickPayBy,
+              clearTooltip: 'Any day that month',
               onClear:
                   _payBy == null ? null : () => setState(_dueDay.clear),
             ),
@@ -365,28 +423,44 @@ class _LoanFormPageState extends State<LoanFormPage> {
             ),
             if (preview != null) ...<Widget>[
               const SizedBox(height: 8),
-              Text(
-                preview,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontFeatures: tabularFigures,
-                  fontWeight: FontWeight.w600,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  preview,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontFeatures: tabularFigures,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ],
-          if (!_isEditing) ...<Widget>[
+          if (_got != null) ...<Widget>[
+            const SizedBox(height: 20),
+            Text('What did you get?', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _addToCash,
-              onChanged: (v) => setState(() => _addToCash = v),
-              title: const Text('Add this money to my balance'),
-              subtitle: const Text(
-                  'Turn off if you got an item instead of money, or if the '
-                  'loan is from before you used the app.'),
+            Wrap(
+              spacing: 8,
+              children: <Widget>[
+                for (final g in _Got.values)
+                  // Money comes in only when the loan is added.
+                  if (g != _Got.money || !_isEditing)
+                    ChoiceChip(
+                      label: Text(g.label),
+                      selected: _got == g,
+                      onSelected: (_) => setState(() => _got = g),
+                    ),
+              ],
             ),
-            if (_addToCash && state.accounts.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 4),
+            const SizedBox(height: 4),
+            Text(
+              _got!.help,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            if (_got == _Got.money && state.accounts.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 12),
               Text('Into', style: theme.textTheme.bodySmall),
               const SizedBox(height: 6),
               AccountChips(
@@ -394,8 +468,27 @@ class _LoanFormPageState extends State<LoanFormPage> {
                 onSelected: (id) => setState(() => _accountId = id),
               ),
             ],
+            if (_got == _Got.item) ...<Widget>[
+              const SizedBox(height: 16),
+              _DateBox(
+                label: 'Day you got it',
+                text: dayLabel(_gotOn),
+                onTap: _pickGotOn,
+              ),
+              const SizedBox(height: 16),
+              CategoryPicker(
+                value: _category,
+                pickedFrom: _categoryAuto && _name.text.trim().isNotEmpty
+                    ? _name.text.trim()
+                    : null,
+                onChanged: (c) => setState(() {
+                  _category = c;
+                  _categoryAuto = false;
+                }),
+              ),
+            ],
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           PhotoSection(
             file: _previewFile(state),
             addLabel: 'Add photo of agreement',
@@ -417,18 +510,22 @@ class _LoanFormPageState extends State<LoanFormPage> {
   }
 }
 
-/// "Pay by": a date that looks like the other boxes. Tap to pick a day; the
-/// x goes back to any day that month.
-class _PayByField extends StatelessWidget {
-  const _PayByField({
+/// A date that looks like the other boxes: tap to pick a day. With
+/// [onClear], an x takes the day away again.
+class _DateBox extends StatelessWidget {
+  const _DateBox({
+    required this.label,
     required this.text,
     required this.onTap,
-    required this.onClear,
+    this.onClear,
+    this.clearTooltip,
   });
 
+  final String label;
   final String text;
   final VoidCallback onTap;
   final VoidCallback? onClear;
+  final String? clearTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -439,12 +536,12 @@ class _PayByField extends StatelessWidget {
         onTap: onTap,
         child: InputDecorator(
           decoration: InputDecoration(
-            labelText: 'Pay by',
+            labelText: label,
             border: const OutlineInputBorder(),
             suffixIcon: onClear == null
                 ? const Icon(Icons.event_outlined)
                 : IconButton(
-                    tooltip: 'Any day that month',
+                    tooltip: clearTooltip,
                     icon: const Icon(Icons.close),
                     onPressed: onClear,
                   ),

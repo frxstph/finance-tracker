@@ -167,7 +167,10 @@ class _CalculatorTabState extends State<_CalculatorTab>
                     borderRadius: BorderRadius.circular(16)),
               ),
               onPressed: () => _press(label),
-              child: Text(label),
+              child: label == '⌫'
+                  ? const Icon(Icons.backspace_outlined,
+                      size: 24, semanticLabel: 'Delete')
+                  : Text(label),
             ),
           ),
         ),

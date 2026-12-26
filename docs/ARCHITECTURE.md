@@ -1296,3 +1296,41 @@ back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
   stand-ins (`FakeRepository`, settings, books, lock) and `pumpApp`, which
   shows a screen at 360 x 780 with the app's own fonts, so a row that
   spills over fails the test.
+
+## 57. v1.33.2 Fits the phone, and items bought with a loan
+
+- **Bottom sheets** all open with `showAppSheet` (`widgets/app_sheet.dart`).
+  From Android 15 the app is drawn behind the phone's own buttons, and
+  `showModalBottomSheet` leaves the bottom to you, even with
+  `useSafeArea`. `showAppSheet` keeps every sheet above the phone's
+  buttons and the keyboard. A test fails if a sheet is opened any other
+  way.
+- **Cards** in a list share one `cardMargin` (`theme.dart`): 16 at the
+  sides, 12 between. List rows have 16 on both sides (`listTileTheme`).
+- **Amounts never break over two lines.** Tiles and statement columns
+  shrink a long amount instead. The "vs last month" column is in whole
+  pesos.
+- **Items bought with a loan** (`loans.got_item`, `loans.category`, DB
+  v12). The loan form asks "What did you get?":
+  - Money: added to the account you pick (a `loanReceived` entry).
+  - An item: no money comes in; `incomeStatement(loans:)` counts the full
+    price as an expense on the day you got it, in its category (picked, or
+    guessed from the name). Paying it back is not an expense. Cash flow
+    doesn't change on that day.
+  - Older loan: from before the app; a liability only, as before v1.33.2.
+    Loans already in the app stay this way until you edit them.
+- **Statements:** Net loss says how much more was spent than came in,
+  instead of a negative savings rate. The PDF puts the Balance sheet on
+  its own page.
+- **Tests on a copy of a real phone.** `test/support/fake_app.dart` is
+  360 x 800 with a status bar and three Android buttons.
+  `support/sample_book.dart` is a full made-up book, and
+  `support/places.dart` lists every page and sheet and how to open it.
+  `test/layout_test.dart` opens each one, scrolls it half a screen at a
+  time and checks that:
+  - nothing you can tap is behind the phone's buttons;
+  - cards line up and are 12 apart;
+  - amounts are whole and on one line;
+  - sheets with a text box stay above the keyboard.
+
+  New pages and sheets go in `places.dart`.

@@ -270,6 +270,8 @@ class Loan {
     required this.startMonth,
     this.photo,
     this.dueDay,
+    this.gotItem = false,
+    this.category,
   });
 
   final int? id;
@@ -278,8 +280,17 @@ class Loan {
   /// Total owed when added, in centavos.
   final int principal;
 
-  /// yyyy-MM-dd
+  /// yyyy-MM-dd: the day the loan started (for an item, the day you got it).
   final String created;
+
+  /// You got an item for it, not money (a phone on installment). The Income
+  /// statement counts [principal] as an expense on [created]. No money moves
+  /// that day, so there is no entry and the cash flow is left alone.
+  final bool gotItem;
+
+  /// For [gotItem]: its expense category (`ExpenseCategory.dbValue`), or null
+  /// when not picked (the statement then guesses from the name).
+  final String? category;
 
   final LoanPlan plan;
 
@@ -322,6 +333,9 @@ class Loan {
     bool clearPhoto = false,
     int? dueDay,
     bool clearDueDay = false,
+    bool? gotItem,
+    String? category,
+    bool clearCategory = false,
   }) {
     return Loan(
       id: id ?? this.id,
@@ -333,6 +347,8 @@ class Loan {
       startMonth: startMonth ?? this.startMonth,
       photo: clearPhoto ? null : (photo ?? this.photo),
       dueDay: clearDueDay ? null : (dueDay ?? this.dueDay),
+      gotItem: gotItem ?? this.gotItem,
+      category: clearCategory ? null : (category ?? this.category),
     );
   }
 
@@ -347,6 +363,8 @@ class Loan {
       'start_month': startMonth,
       'photo': photo,
       'due_day': dueDay,
+      'got_item': gotItem ? 1 : 0,
+      'category': category,
     };
   }
 
@@ -371,6 +389,10 @@ class Loan {
           : _str(rawStart, 'start_month'),
       photo: rawPhoto == null ? null : _str(rawPhoto, 'photo'),
       dueDay: _intOrNull(map['due_day'], 'due_day'),
+      gotItem: _int(map['got_item'] ?? 0, 'got_item') != 0,
+      category: map['category'] is String && (map['category'] as String).isNotEmpty
+          ? map['category'] as String
+          : null,
     );
   }
 }

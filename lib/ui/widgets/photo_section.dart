@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../state/lock_controller.dart';
+import 'app_sheet.dart';
 
 /// Shows the current receipt photo (if any) with buttons to add or remove.
 class PhotoSection extends StatelessWidget {
@@ -26,8 +27,8 @@ class PhotoSection extends StatelessWidget {
   final String addLabel;
 
   Future<void> _pick(BuildContext context) async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
+    final source = await showAppSheet<ImageSource>(
+      context,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

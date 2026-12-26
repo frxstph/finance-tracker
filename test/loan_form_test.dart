@@ -110,12 +110,52 @@ void main() {
     await tester.enterText(_field('Number of months'), '6');
     await settle(tester);
     expect(find.textContaining('₱2,000 a month'), findsOneWidget);
-    // An item, not money: nothing goes into the balance.
-    await _scrollAndTap(tester, find.text('Add this money to my balance'));
-    expect(find.text('Into'), findsNothing);
     await _tap(tester, find.text('Save'));
     expect(r.loanRows.single.plan, LoanPlan.monthly);
     expect(r.loanRows.single.months, 6);
+  });
+
+  testWidgets('an item: its category and day are saved, and no money moves',
+      (tester) async {
+    final r = repo();
+    await _open(tester, r);
+    await tester.enterText(_field('Name'), 'Sample phone');
+    await tester.enterText(_field('Total owed'), '12000');
+    await _scrollAndTap(tester, find.text('An item'));
+    expect(find.text('Into'), findsNothing);
+    await _scrollAndTap(tester, find.text('Day you got it'));
+    await _tap(tester, _day(1));
+    await _tap(tester, find.text('OK'));
+    await _scrollAndTap(tester,
+        find.widgetWithText(ChoiceChip, 'Household and personal'));
+    await _tap(tester, find.text('Save'));
+    final loan = r.loanRows.single;
+    expect(loan.gotItem, isTrue);
+    expect(loan.category, 'household');
+    final now = DateTime.now();
+    expect(loan.created, dateKey(DateTime(now.year, now.month)));
+    expect(r.entryRows, isEmpty);
+  });
+
+  testWidgets('an item’s category is picked from its name', (tester) async {
+    final r = repo();
+    await _open(tester, r);
+    await tester.enterText(_field('Name'), 'Sample clinic');
+    await tester.enterText(_field('Total owed'), '900');
+    await _scrollAndTap(tester, find.text('An item'));
+    expect(find.text('Picked from Sample clinic'), findsOneWidget);
+    await _tap(tester, find.text('Save'));
+    expect(r.loanRows.single.category, 'medical');
+  });
+
+  testWidgets('an older loan adds only what you owe', (tester) async {
+    final r = repo();
+    await _open(tester, r);
+    await tester.enterText(_field('Name'), 'Sample loan');
+    await tester.enterText(_field('Total owed'), '5000');
+    await _scrollAndTap(tester, find.text('Older loan'));
+    await _tap(tester, find.text('Save'));
+    expect(r.loanRows.single.gotItem, isFalse);
     expect(r.entryRows, isEmpty);
   });
 
@@ -157,12 +197,67 @@ void main() {
     ]);
     await _open(tester, r, existing: r.loanRows.single);
     expect(find.text('Edit loan'), findsOneWidget);
-    expect(find.text('Add this money to my balance'), findsNothing);
+    // No money came in for it, so it can still be turned into an item.
+    expect(find.widgetWithText(ChoiceChip, 'Money'), findsNothing);
+    expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Older loan'))
+            .selected,
+        isTrue);
     await _tap(tester, find.text('Save'));
     final loan = r.loanRows.single;
     expect(loan.plan, LoanPlan.monthly);
     expect(loan.months, 6);
     expect(loan.startMonth, '2026-12');
     expect(loan.dueDay, 5);
+    expect(loan.created, '2026-11-01');
+    expect(loan.gotItem, isFalse);
+  });
+
+  testWidgets('a loan added earlier can be turned into an item',
+      (tester) async {
+    final r = FakeRepository(loans: const <Loan>[
+      Loan(
+        id: 7,
+        name: 'Sample phone',
+        principal: 1200000,
+        created: '2026-11-01',
+        startMonth: '2026-12',
+      ),
+    ]);
+    await _open(tester, r, existing: r.loanRows.single);
+    await _scrollAndTap(tester, find.text('An item'));
+    await _tap(tester, find.text('Save'));
+    expect(r.loanRows.single.gotItem, isTrue);
+    expect(r.loanRows.single.created, '2026-11-01');
+  });
+
+  testWidgets('a loan whose money came in keeps it', (tester) async {
+    final r = FakeRepository(
+      loans: const <Loan>[
+        Loan(
+          id: 7,
+          name: 'Maria',
+          principal: 150000,
+          created: '2026-11-01',
+          startMonth: '2026-12',
+        ),
+      ],
+      entries: const <Entry>[
+        Entry(
+          id: 1,
+          type: EntryType.loanReceived,
+          amount: 150000,
+          date: '2026-11-01',
+          loanId: 7,
+          createdAt: '2026-11-01T08:00:00.000',
+        ),
+      ],
+    );
+    await _open(tester, r, existing: r.loanRows.single);
+    expect(find.text('What did you get?'), findsNothing);
+    await _tap(tester, find.text('Save'));
+    expect(r.loanRows.single.gotItem, isFalse);
+    expect(r.entryRows.length, 1);
   });
 }

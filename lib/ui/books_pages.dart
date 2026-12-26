@@ -4,15 +4,12 @@ import 'package:flutter/services.dart';
 import '../data/books.dart';
 import '../state/app_state.dart';
 import '../state/books_controller.dart';
+import 'widgets/app_sheet.dart';
 import 'widgets/dialogs.dart';
 
 /// "Switch books": every book, the open one ticked, and Add books.
 Future<void> showBooksSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (_) => const _BooksSheet(),
-  );
+  return showAppSheet<void>(context, builder: (_) => const _BooksSheet());
 }
 
 Widget _letter(BuildContext context, String name) {
@@ -493,6 +490,10 @@ class _BooksPage extends StatelessWidget {
     }
   }
 
+  /// The line under a book's name; no empty line when there's nothing to say.
+  Widget? _note(List<String> parts) =>
+      parts.isEmpty ? null : Text(parts.join(' · '));
+
   @override
   Widget build(BuildContext context) {
     final books = BooksScope.of(context);
@@ -505,11 +506,11 @@ class _BooksPage extends StatelessWidget {
             ListTile(
               leading: _letter(context, b.name),
               title: Text(b.name),
-              subtitle: Text(<String>[
+              subtitle: _note(<String>[
                 if (b.id == books.active.id) 'Open now',
                 if (b.locked) 'Own PIN',
                 if (b.id == 1) 'Your first books',
-              ].join(' · ')),
+              ]),
               trailing: PopupMenuButton<_BookAction>(
                 onSelected: (a) => _act(context, b, a),
                 itemBuilder: (_) => <PopupMenuEntry<_BookAction>>[

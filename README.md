@@ -218,8 +218,17 @@ always goes back to Today after Plan ahead. Fixed: the category you pick
 is now saved with the spend, and the Financial statements card lines up
 with the rest of the Dashboard.
 
-**Next big update:** open. Ideas: share a GCash screenshot straight
-into the app.
+Done in v1.33.2: every page and sheet fits the phone. Buttons no longer
+hide behind the Android buttons (Everyday budget, Move money, Take from
+savings and others), all Dashboard cards line up, and amounts stay on one
+line. An item bought with a loan counts as an expense on the day you got
+it: a new loan asks "What did you get?" (Money, An item or Older loan).
+The tests now open every page and sheet on a copy of a real phone: its
+size, its Android buttons and a full book.
+
+**Next:** a home screen widget for the everyday budget.
+
+**Ideas:** share a GCash screenshot straight into the app.
 
 **Maybe:** polish the month-ahead plan (Plan ahead already covers most of
 it).

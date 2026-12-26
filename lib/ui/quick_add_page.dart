@@ -636,7 +636,18 @@ class _QuickAddPageState extends State<QuickAddPage> {
           for (final r in recent)
             ChoiceChip(
               showCheckmark: false,
-              label: Text('${r.note}  ${formatPeso(r.amount)}'),
+              // A long name is cut, never the amount.
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Flexible(
+                    child: Text(r.note,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(formatPeso(r.amount)),
+                ],
+              ),
               selected: _againNote == r.note,
               onSelected: (_) {
                 HapticFeedback.selectionClick();
