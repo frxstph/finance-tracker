@@ -316,22 +316,14 @@ class _LoanFormPageState extends State<LoanFormPage> {
             onChanged: (_) => setState(() {}),
           ),
           if (_plan == LoanPlan.full) ...<Widget>[
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_outlined),
-              title: Text(_payBy == null
+            const SizedBox(height: 16),
+            _PayByField(
+              text: _payBy == null
                   ? 'Any day in ${monthLabel(parseMonthKey(_startMonth))}'
-                  : dayLabel(_payBy!)),
-              subtitle: const Text('Pay by'),
-              trailing: _payBy == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'Any day that month',
-                      icon: const Icon(Icons.close),
-                      onPressed: () => setState(_dueDay.clear),
-                    ),
+                  : dayLabel(_payBy!),
               onTap: _pickPayBy,
+              onClear:
+                  _payBy == null ? null : () => setState(_dueDay.clear),
             ),
           ] else ...<Widget>[
             const SizedBox(height: 16),
@@ -421,6 +413,45 @@ class _LoanFormPageState extends State<LoanFormPage> {
           ),
         ],
       )),
+    );
+  }
+}
+
+/// "Pay by": a date that looks like the other boxes. Tap to pick a day; the
+/// x goes back to any day that month.
+class _PayByField extends StatelessWidget {
+  const _PayByField({
+    required this.text,
+    required this.onTap,
+    required this.onClear,
+  });
+
+  final String text;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: 'Pay by',
+            border: const OutlineInputBorder(),
+            suffixIcon: onClear == null
+                ? const Icon(Icons.event_outlined)
+                : IconButton(
+                    tooltip: 'Any day that month',
+                    icon: const Icon(Icons.close),
+                    onPressed: onClear,
+                  ),
+          ),
+          child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
+        ),
+      ),
     );
   }
 }

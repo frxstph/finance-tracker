@@ -1000,9 +1000,13 @@ class _StatementsCard extends StatelessWidget {
                 ],
               ),
             ),
-            Flexible(
+            // Not Flexible: that would split the row in half and leave the
+            // amount floating in the middle.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
                 child: Text(
                   plus && amount > 0 && !amountsHidden.value
                       ? '+${peso(amount)}'
@@ -1053,6 +1057,7 @@ class _StatementsCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const MonthPage()),
                 ),

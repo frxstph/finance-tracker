@@ -451,7 +451,8 @@ Widget _row(
                 top: BorderSide(color: theme.colorScheme.onSurface, width: 1)))
         : null,
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       children: <Widget>[
         Expanded(
           child: Padding(

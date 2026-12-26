@@ -312,7 +312,8 @@ class _LoanCard extends StatelessWidget {
       pillText = 'Due this month · ${peso(due)}';
       pillColor = billsColor(context);
     } else if (monthsBetween(loan.startMonth, month) < 0) {
-      pillText = 'Starts ${shortMonthLabel(loan.startMonth)}';
+      pillText = '${loan.plan == LoanPlan.full ? 'Due' : 'Starts'} '
+          '${shortMonthLabel(loan.startMonth)}';
       pillColor = muted;
     } else {
       pillText = 'Nothing due this month';

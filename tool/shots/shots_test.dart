@@ -125,6 +125,14 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester);
     await shot(tester, '02_loan_one_time');
+    await tap(tester, find.text('Pay by'));
+    await shot(tester, '02b_pick_day');
+    await tap(
+        tester,
+        find.descendant(
+            of: find.byType(DatePickerDialog), matching: find.text('15')));
+    await tap(tester, find.text('OK'));
+    await shot(tester, '02c_loan_dated');
   });
 
   testWidgets('loan installment', (tester) async {
@@ -158,6 +166,11 @@ void main() {
     await pumpApp(tester, state: await state(), home: const HomeShell());
     await tap(tester, tab('Owed'));
     await shot(tester, '06_owed');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await settle(tester);
+    await shot(tester, '06b_owed_bottom');
+    await tester.drag(find.byType(ListView).last, const Offset(0, 600));
+    await settle(tester);
     await tap(tester, find.text('Owed to me'));
     await tap(tester, find.byTooltip('Add'));
     await shot(tester, '07_owed_to_me_add');
