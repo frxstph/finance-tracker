@@ -1,4 +1,4 @@
-My financial statements (Personal), December 2026 (1–26 dec).
+My financial statements (Personal), December 2026 (1–26 Dec).
 Amounts in Philippine pesos; (brackets) mean money out or negative. From my Finance Tracker app.
 
 INCOME STATEMENT
@@ -10,7 +10,7 @@ Total income: ₱28,500.50
 - Transportation expense: ₱640.75
 - Not sorted: ₱2,145.12
 Total expenses: ₱31,275.36
-Net income: (₱2,774.86) (savings rate -9.7%)
+Net loss: (₱2,774.86)
 (Loan payments are not expenses here; they lower Loans payable. Includes Sample phone (₱12,000), bought with a loan.)
 
 STATEMENT OF CASH FLOWS
