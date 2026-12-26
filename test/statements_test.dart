@@ -122,6 +122,78 @@ void main() {
     });
   });
 
+  group('an item bought with a loan', () {
+    const phone = Loan(
+      id: 2,
+      name: 'Sample phone',
+      principal: 900000,
+      created: '2026-12-12',
+      plan: LoanPlan.monthly,
+      months: 6,
+      startMonth: '2027-01',
+      gotItem: true,
+      category: 'household',
+    );
+    const all = <Loan>[...loans, phone];
+    IncomeStatement month(String from, String to, {List<Loan> loans = all}) =>
+        incomeStatement(
+          entries: entries,
+          bills: bills,
+          incomes: incomes,
+          loans: loans,
+          from: from,
+          to: to,
+        );
+
+    test('is an expense in the month you got it, in its category', () {
+      final dec = month('2026-12-01', '2026-12-31');
+      expect(line(dec.expenses, 'Household and personal expense'), 900000);
+      expect(dec.itemsOnLoan.single.label, 'Sample phone');
+      expect(itemsOnLoanNote(dec, (c) => '₱${c ~/ 100}'),
+          'Includes Sample phone (₱9000), bought with a loan.');
+      expect(month('2026-11-01', '2026-11-30').itemsOnLoan, isEmpty);
+      expect(month('2027-01-01', '2027-01-31').itemsOnLoan, isEmpty);
+    });
+    test('other loans are not', () {
+      final dec = month('2026-10-01', '2026-12-31', loans: loans);
+      expect(dec.itemsOnLoan, isEmpty);
+    });
+    test('without a category it is guessed from the name, or not sorted', () {
+      IncomeStatement one(Loan l) =>
+          month('2026-12-01', '2026-12-31', loans: <Loan>[l]);
+      expect(
+          line(one(phone.copyWith(name: 'Sample clinic', clearCategory: true))
+              .expenses, 'Medical expense'),
+          900000);
+      expect(
+          line(one(phone.copyWith(clearCategory: true)).expenses,
+              notSortedLabel),
+          900000 + 30000);
+    });
+    test('net worth still moves by exactly the month’s net income', () {
+      int worth(String d) => balanceSheet(
+            entries: entries,
+            bills: bills,
+            loans: all,
+            debts: debts,
+            accounts: accounts,
+            asOf: d,
+          ).netWorth;
+      expect(worth('2026-12-31') - worth('2026-11-30'),
+          month('2026-12-01', '2026-12-31').netIncome);
+    });
+    test('survives saving and backups', () {
+      final back = Loan.fromMap(phone.toMap());
+      expect(back.gotItem, isTrue);
+      expect(back.category, 'household');
+      // A loan saved before this existed.
+      final old = Map<String, Object?>.of(phone.toMap())
+        ..remove('got_item')
+        ..remove('category');
+      expect(Loan.fromMap(old).gotItem, isFalse);
+    });
+  });
+
   group('cash flow', () {
     final c = cashFlowStatement(
       entries: entries,

@@ -12,6 +12,7 @@ import 'package:finance_tracker/state/books_controller.dart';
 import 'package:finance_tracker/state/lock_controller.dart';
 import 'package:finance_tracker/ui/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,7 +28,9 @@ class FakeRepository implements Repository {
     List<Loan> loans = const <Loan>[],
     List<Debt> debts = const <Debt>[],
     List<Entry> entries = const <Entry>[],
-  })  : accountRows = List<PayAccount>.of(accounts),
+    Map<String, String> settings = const <String, String>{},
+  })  : settingRows = Map<String, String>.of(settings),
+        accountRows = List<PayAccount>.of(accounts),
         incomeRows = List<IncomeSource>.of(incomes),
         billRows = List<Bill>.of(bills),
         loanRows = List<Loan>.of(loans),
@@ -40,7 +43,7 @@ class FakeRepository implements Repository {
   final List<Loan> loanRows;
   final List<Debt> debtRows;
   final List<Entry> entryRows;
-  final Map<String, String> settingRows = <String, String>{};
+  final Map<String, String> settingRows;
   int _nextId = 1000;
 
   /// Through the same map a database row goes through.
@@ -110,8 +113,10 @@ class FakeRepository implements Repository {
 }
 
 class FakePrefs extends ChangeNotifier implements AppPrefs {
+  FakePrefs({this.countMode = false});
+
   @override
-  bool get countMode => false;
+  final bool countMode;
   @override
   bool get modeAsked => true;
   @override
@@ -120,6 +125,22 @@ class FakePrefs extends ChangeNotifier implements AppPrefs {
   bool tipSeen(String id) => true;
   @override
   int get usdRate => 6400;
+  @override
+  bool get reminders => true;
+  @override
+  bool get startHidden => false;
+  @override
+  ThemeMode get theme => ThemeMode.system;
+  @override
+  bool get paydayNudge => true;
+  @override
+  bool get checkIn => true;
+  @override
+  int get checkInMinutes => 21 * 60;
+  @override
+  bool get autoBackup => true;
+  @override
+  DateTime? backupAt(int bookId) => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -127,14 +148,15 @@ class FakePrefs extends ChangeNotifier implements AppPrefs {
 }
 
 class FakeBooks extends ChangeNotifier implements BooksController {
-  static const Book _book = Book(id: 1, name: 'Personal');
-
   @override
-  List<Book> get books => const <Book>[_book];
+  List<Book> get books => const <Book>[
+        Book(id: 1, name: 'Personal'),
+        Book(id: 2, name: 'Sample shop'),
+      ];
   @override
-  Book get active => _book;
+  Book get active => books.first;
   @override
-  bool get several => false;
+  bool get several => true;
   @override
   bool takePendingSetup() => false;
 
@@ -145,7 +167,17 @@ class FakeBooks extends ChangeNotifier implements BooksController {
 
 class FakeLock extends ChangeNotifier implements LockController {
   @override
+  bool get enabled => true;
+  @override
   bool get locked => false;
+  @override
+  int get digits => 4;
+  @override
+  bool get biometrics => false;
+  @override
+  bool get biometricsAvailable => true;
+  @override
+  DateTime? get waitUntil => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -179,20 +211,39 @@ Future<void> loadAppFonts() async {
   }
 }
 
-/// Shows [home] the way the app does, on a 360 x 780 phone.
+/// The phone every screen is tested on: 360 x 800, with the status bar on
+/// top and Android's three buttons at the bottom. Android draws the app
+/// behind both, so a screen has to stay clear of them by itself.
+const double phoneWidth = 360;
+const double phoneHeight = 800;
+const double statusBar = 32;
+const double phoneButtons = 45;
+const double _dpr = 3;
+
+/// Draws something around the app when set (the phone's own bars, for
+/// pictures of the screens).
+Widget Function(Widget app)? phoneFrame;
+
+/// Shows [home] the way the app does, on that phone.
 Future<void> pumpApp(
   WidgetTester tester, {
   required AppState state,
   required Widget home,
+  bool countMode = false,
   Brightness brightness = Brightness.light,
 }) async {
-  tester.view.physicalSize = const Size(1080, 2340);
-  tester.view.devicePixelRatio = 3;
+  const bars =
+      FakeViewPadding(top: statusBar * _dpr, bottom: phoneButtons * _dpr);
+  tester.view
+    ..devicePixelRatio = _dpr
+    ..physicalSize = const Size(phoneWidth * _dpr, phoneHeight * _dpr)
+    ..padding = bars
+    ..viewPadding = bars;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(BooksScope(
+  final app = BooksScope(
     controller: FakeBooks(),
     child: PrefsScope(
-      prefs: FakePrefs(),
+      prefs: FakePrefs(countMode: countMode),
       child: LockScope(
         controller: FakeLock(),
         child: AppScope(
@@ -205,7 +256,17 @@ Future<void> pumpApp(
         ),
       ),
     ),
-  ));
+  );
+  await tester.pumpWidget(phoneFrame?.call(app) ?? app);
+  await settle(tester);
+}
+
+/// The number keyboard comes up. As on Android, it covers the phone's
+/// buttons, so the padding they took goes away.
+Future<void> openKeyboard(WidgetTester tester, {double height = 290}) async {
+  tester.view
+    ..viewInsets = FakeViewPadding(bottom: height * _dpr)
+    ..padding = const FakeViewPadding(top: statusBar * _dpr);
   await settle(tester);
 }
 
@@ -216,4 +277,128 @@ Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
+}
+
+// ------------------------------------------------------- layout checks
+
+bool _onTopRoute(Element e) => ModalRoute.of(e)?.isCurrent ?? true;
+
+/// Scrolls every list on the top page or sheet to its end.
+Future<void> scrollToEnd(WidgetTester tester) async {
+  for (var pass = 0; pass < 10; pass++) {
+    var moved = false;
+    for (final e in find.byType(Scrollable).evaluate().toList()) {
+      if (!_onTopRoute(e)) continue;
+      final pos = ((e as StatefulElement).state as ScrollableState).position;
+      if (pos.axis != Axis.vertical || !pos.hasContentDimensions) continue;
+      if (pos.pixels >= pos.maxScrollExtent - 0.5) continue;
+      pos.jumpTo(pos.maxScrollExtent);
+      moved = true;
+    }
+    await tester.pump(const Duration(milliseconds: 250));
+    if (!moved) return;
+  }
+}
+
+/// The part of [box] that is really on screen: cut by each list it's in.
+Rect _visiblePart(RenderBox box) {
+  var rect = box.localToGlobal(Offset.zero) & box.size;
+  RenderObject? p = box.parent;
+  while (p != null) {
+    if (p is RenderAbstractViewport && p is RenderBox) {
+      final view = p as RenderBox;
+      rect = rect.intersect(view.localToGlobal(Offset.zero) & view.size);
+    }
+    p = p.parent;
+  }
+  return rect;
+}
+
+/// Something you tap or type in.
+bool _isControl(Widget w) =>
+    w is ButtonStyleButton ||
+    w is TextField ||
+    w is Switch ||
+    w is Checkbox ||
+    w is FloatingActionButton ||
+    w is RawChip ||
+    (w is ListTile && w.onTap != null) ||
+    (w is InkWell && w.onTap != null);
+
+String _textIn(Element e) {
+  final words = <String>[];
+  void visit(Element x) {
+    final w = x.widget;
+    if (w is Text && words.length < 4) words.add(w.data ?? w.textSpan!.toPlainText());
+    x.visitChildren(visit);
+  }
+
+  visit(e);
+  return words.join(' ');
+}
+
+/// Every control on the top page or sheet stays clear of the status bar and
+/// the phone's buttons (or the keyboard, while it's open).
+void expectClearOfPhoneButtons(WidgetTester tester, String on) {
+  final keyboard = tester.view.viewInsets.bottom / _dpr;
+  final limit = phoneHeight - (keyboard > 0 ? keyboard : phoneButtons);
+  final hidden = <String>[];
+  for (final e in find.byWidgetPredicate(_isControl).evaluate()) {
+    if (!_onTopRoute(e)) continue;
+    final box = e.renderObject;
+    if (box is! RenderBox || !box.hasSize) continue;
+    final r = _visiblePart(box);
+    if (r.width < 1 || r.height < 1) continue;
+    if (r.bottom > limit + 0.5) {
+      hidden.add('"${_textIn(e)}" (${e.widget.runtimeType}) goes '
+          '${(r.bottom - limit).round()} under');
+    } else if (r.top < statusBar - 0.5) {
+      hidden.add('"${_textIn(e)}" (${e.widget.runtimeType}) is under the '
+          'status bar');
+    }
+  }
+  expect(hidden, isEmpty, reason: '$on: something is behind the phone’s bars');
+}
+
+/// Where each card on the top page is, without its margin. A card inside
+/// another card is left out.
+List<(String, Rect)> cardRects(WidgetTester tester) {
+  final out = <(String, Rect)>[];
+  for (final e in find.byType(Card).evaluate()) {
+    if (!_onTopRoute(e)) continue;
+    if (e.findAncestorWidgetOfExactType<Card>() != null) continue;
+    RenderBox? shape;
+    void visit(Element x) {
+      if (shape != null) return;
+      if (x.widget is Material) {
+        shape = x.renderObject as RenderBox?;
+        return;
+      }
+      x.visitChildren(visit);
+    }
+
+    e.visitChildren(visit);
+    final box = shape;
+    if (box == null || !box.hasSize) continue;
+    out.add((_textIn(e), box.localToGlobal(Offset.zero) & box.size));
+  }
+  return out;
+}
+
+/// Cards on one page share the same left and right edges; two side by side
+/// share the outer ones.
+void expectCardsLineUp(WidgetTester tester, String on) {
+  final cards = cardRects(tester);
+  if (cards.isEmpty) return;
+  final left = cards.map((c) => c.$2.left).reduce((a, b) => a < b ? a : b);
+  final right = cards.map((c) => c.$2.right).reduce((a, b) => a > b ? a : b);
+  final off = <String>[
+    for (final (name, r) in cards)
+      if ((r.left - left).abs() > 0.5 && (r.right - right).abs() > 0.5)
+        '"$name" is at ${r.left.round()}–${r.right.round()}, the others at '
+            '${left.round()}–${right.round()}',
+  ];
+  expect(off, isEmpty, reason: '$on: cards that don’t line up');
+  expect(left, closeTo(phoneWidth - right, 0.5),
+      reason: '$on: more space on one side than the other');
 }
