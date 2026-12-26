@@ -1,0 +1,43 @@
+My financial statements (Personal), December 2026 (1–26 dec).
+Amounts in Philippine pesos; (brackets) mean money out or negative. From my Finance Tracker app.
+
+INCOME STATEMENT
+- Salary income: ₱28,500.50
+Total income: ₱28,500.50
+- Household and personal expense: ₱13,450
+- Rent expense: ₱8,500
+- Food expense: ₱6,539.49
+- Transportation expense: ₱640.75
+- Not sorted: ₱2,145.12
+Total expenses: ₱31,275.36
+Net income: (₱2,774.86) (savings rate -9.7%)
+(Loan payments are not expenses here; they lower Loans payable. Includes Sample phone (₱12,000), bought with a loan.)
+
+STATEMENT OF CASH FLOWS
+Cash, beginning: ₱48,813.56
+- Operating: Salary and regular income received ₱28,500.50
+- Operating: Expenses paid (₱19,275.36)
+Net cash from operating: ₱9,225.14
+- Investing (savings, lending): Taken from savings ₱500
+- Investing (savings, lending): Lent to others (₱2,500)
+Net cash from investing: (₱2,000)
+- Financing (loans, borrowing): Loans received ₱1,500
+Net cash from financing: ₱1,500
+Cash, end: ₱57,538.70
+
+BALANCE SHEET (as of 2026-12-26)
+- Asset: Cash on hand (₱8,218.57)
+- Asset: GCash ₱4,868.46
+- Asset: BPI ₱61,888.81
+- Asset: GoTyme (₱1,000)
+- Asset: Savings ₱500
+- Asset: Receivables (owed to me) ₱6,000
+Total assets: ₱64,038.70
+- Liability: Loans payable: Sample phone ₱12,000
+- Liability: Loans payable: Maria ₱1,500
+- Liability: Loans payable: Sample bank loan ₱33,542.07
+- Liability: Payable to people ₱1,900
+Total liabilities: ₱48,942.07
+Net worth: ₱15,096.63
+
+Please use these as context for my questions about my money.
