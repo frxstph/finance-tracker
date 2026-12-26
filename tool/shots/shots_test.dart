@@ -202,6 +202,8 @@ void main() {
 
   testWidgets('add entry', (tester) async {
     await pumpApp(tester, state: await state(), home: const QuickAddPage());
+    await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+    await settle(tester);
     await tester.enterText(
         find.widgetWithText(TextField, 'Note (optional)'), 'Jollibee');
     FocusManager.instance.primaryFocus?.unfocus();

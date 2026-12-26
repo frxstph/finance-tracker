@@ -4,6 +4,9 @@ on:
   push:
     branches: ['wip/**']
 
+permissions:
+  contents: write
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -22,9 +25,11 @@ jobs:
       - name: Pictures
         if: always()
         run: flutter test --update-goldens tool/shots/shots_test.dart
-      - uses: actions/upload-artifact@v4
+      - name: Keep the pictures on this branch
         if: always()
-        with:
-          name: shots
-          path: tool/shots/out/*.png
-          retention-days: 1
+        run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add -f tool/shots/out/*.png
+          git commit -q -m "wip: pictures" || exit 0
+          git push -q
