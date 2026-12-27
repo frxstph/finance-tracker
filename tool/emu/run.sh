@@ -12,8 +12,8 @@ adb shell appwidget grantbind --package $P --user 0
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 page() { adb shell am start -W -S -n $P/.WidgetShots --es page $1; shot $1 4; }
 for p in sizes states slim small big; do page $p; done
-adb shell settings put system font_scale 1.3; page sizes; mv $O/sizes.png $O/sizes_bigtext.png; page slim; mv $O/slim.png $O/slim_bigtext.png; page slim
-adb shell settings put system font_scale 1.0; page slim
+adb shell settings put system font_scale 1.3; for p in sizes slim small big; do mv $O/$p.png $O/keep_$p.png; page $p; mv $O/$p.png $O/${p}_bigtext.png; mv $O/keep_$p.png $O/$p.png; done
+adb shell settings put system font_scale 1.0
 # The real thing: a fresh app, the budget opened from the widget.
 adb shell pm clear $P; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 page live; mv $O/live.png $O/live_0_new.png

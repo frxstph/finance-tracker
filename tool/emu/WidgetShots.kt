@@ -42,7 +42,7 @@ class WidgetShots : Activity() {
             col.addView(frame, lp)
         }
         when (intent.getStringExtra("page")) {
-            "sizes" -> { set(1200000, 775000); show(328, 150); show(328, 180); show(328, 76); show(158, 158); show(158, 76) }
+            "sizes" -> { set(1200000, 775000); show(328, 150); show(328, 180); show(328, 76); show(158, 158); show(158, 76); set(0, 0); show(158, 158) }
             "states" -> {
                 set(1200000, 1050000); show(328, 150)
                 set(1200000, 1290000); show(328, 150)
@@ -64,7 +64,7 @@ class WidgetShots : Activity() {
             "big" -> {
                 set(12345600, 1234599); show(328, 150); show(328, 76); show(158, 158)
                 set(1200000, 13579000); show(328, 150); show(328, 76)
-                set(1200000, 775000); show(328, 150, 2026, 11, 31)
+                set(1200000, 775000); show(328, 150, 2026, 11, 31); show(158, 76)
             }
             "live" -> {
                 val h = AppWidgetHost(this, 77); host = h

@@ -173,19 +173,32 @@ class BudgetWidget : AppWidgetProvider() {
 
             if (slim) {
                 val side = if (over) daysLeft else pace
-                val roomy = width >= 250
+                val all = width - 18 - 14 - 46 - 14
+                val beside = all - 8 - textDp(context, side, 12f, false)
+                val words = 5 + textDp(context, suffix, 13f, false)
+                // The amount comes first: with large text or a narrow
+                // widget, the text on the right goes, then the words.
+                val showSide = textDp(context, big, 20f, true) + words <= beside
+                val showWords =
+                    showSide || textDp(context, big, 18f, true) + words <= all
                 views.setTextViewText(R.id.budget_side, side)
                 views.setViewVisibility(
-                    R.id.budget_side, if (roomy) View.VISIBLE else View.GONE
+                    R.id.budget_side, if (showSide) View.VISIBLE else View.GONE
                 )
-                val room = width - 18 - 14 - 46 - 14 -
-                    if (roomy) 8 + textDp(context, side, 12f, false) else 0
-                fitBig(context, views, big, suffix, 13f, room, 27f, 18f)
+                if (!showWords) views.setTextViewText(R.id.budget_suffix, "")
+                fitBig(
+                    context, views, big, if (showWords) suffix else "", 13f,
+                    if (showSide) beside else all, 27f, 16f
+                )
             } else if (small) {
+                val both = "$pace · $days ${if (days == 1) "day" else "days"}"
                 views.setTextViewText(
                     R.id.budget_side,
-                    if (over) daysLeft
-                    else "$pace · $days ${if (days == 1) "day" else "days"}"
+                    when {
+                        over -> daysLeft
+                        textDp(context, both, 12f, false) <= width - 28 -> both
+                        else -> pace
+                    }
                 )
                 fitBig(context, views, big, suffix, 14f, width - 28, 34f, 20f)
             } else {
@@ -226,9 +239,17 @@ class BudgetWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.budget_widget_empty)
             val big = if (opened) "Set a budget" else "Open the app"
             views.setTextViewText(R.id.budget_big, big)
+            val narrow = width < 250
+            views.setTextViewText(
+                R.id.budget_title, if (narrow) "Budget" else "Everyday budget"
+            )
             views.setTextViewText(
                 R.id.budget_hint,
-                if (opened) "Tap to pick a monthly amount" else "Your budget shows here"
+                when {
+                    !opened -> "Your budget shows here"
+                    narrow -> "Tap to pick an amount"
+                    else -> "Tap to pick a monthly amount"
+                }
             )
             views.setViewVisibility(
                 R.id.budget_title, if (slim) View.GONE else View.VISIBLE

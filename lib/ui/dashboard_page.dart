@@ -904,7 +904,7 @@ class _NowCards extends StatelessWidget {
         icon: Icons.account_balance_wallet_outlined,
         value: peso(s.cash),
         valueColor: _signColor(context, s.cash),
-        detail: accountCount > 1 ? 'In $accountCount accounts ›' : 'Tap to see and count',
+        detail: accountCount > 1 ? 'In $accountCount accounts ›' : 'See and count ›',
         onTap: () => showMoneyPage(context),
       ),
       StatCard(

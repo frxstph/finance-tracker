@@ -1334,3 +1334,28 @@ back the running app (singleTop + CLEAR_TOP delivers onNewIntent).
   - sheets with a text box stay above the keyboard.
 
   New pages and sheets go in `places.dart`.
+
+## 58. v1.34 Everyday budget widget
+
+Design: "Finance tracker: budget widget" canvas. Native, in
+`ci/android/BudgetWidget.kt`, in the same card style as Safe to spend.
+
+- **Data:** `DeviceSync.widgetData()` sends `budget`, `budgetSpent`
+  (centavos, "0" = no budget), `budgetMonth` and `budgetHidden` with the
+  Safe to spend data.
+- **Worked out in the widget**, so it's right between app opens: days left,
+  the amount a day (whole pesos, rounded down) and the new month, which
+  starts at the full budget until the app sends new numbers. It redraws
+  about once an hour. The 80% and over rules are the same as
+  `BudgetStatus`; change both together.
+- **Layouts by size:** under 135 dp tall is slim, under 250 dp wide is
+  small, else wide. No budget uses `budget_widget_empty.xml`.
+- **Nothing is cut:** the amount is measured and made smaller until it fits
+  with the words beside it. With large text the side text goes first.
+- **Bar:** three `ProgressBar`s, one per colour, one shown. A widget can't
+  recolour a bar before Android 12.
+- **Taps:** the card launches `budget` (`HomeShell._openBudget`: Dashboard
+  with the budget sheet, after the PIN when locked). + launches `add`.
+- **Checked on an Android 15 emulator** at 360 x 800 with the three Android
+  buttons, normal and large text: every size and state, setting a budget
+  from the widget, and +.

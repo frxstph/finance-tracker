@@ -226,7 +226,10 @@ it: a new loan asks "What did you get?" (Money, An item or Older loan).
 The tests now open every page and sheet on a copy of a real phone: its
 size, its Android buttons and a full book.
 
-**Next:** a home screen widget for the everyday budget.
+Done in v1.34: a home screen widget for the everyday budget. It shows
+what's left this month, a bar and how much can go each day, in three sizes
+(wide, slim, small). It turns orange when the budget is nearly used and red
+when it's over. Tap the card to open the budget, or + to add a spend.
 
 **Ideas:** share a GCash screenshot straight into the app.
 
