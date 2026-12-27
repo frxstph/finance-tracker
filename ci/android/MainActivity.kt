@@ -20,11 +20,11 @@ import io.flutter.plugin.common.MethodChannel
 // (local_auth). The "finance_tracker/window" channel:
 // - hidePreview: hides the app in the recent-apps screen while App lock is
 //   on, without blocking screenshots (Android 13 and up)
-// - updateWidget: data for the Safe to spend home screen widget
+// - updateWidget: data for the Safe to spend and Everyday budget widgets
 // - setReminders / notificationsAllowed / askNotifications: due date
 //   reminders, payday nudge and night check-in
 // - takeLaunch: what a widget, shortcut or notification opened the app for
-//   ("scan", "add", "count", "monthly"), once; the app is told "launch"
+//   ("scan", "add", "count", "monthly", "budget"), once; the app is told "launch"
 //   when one arrives while it's running
 // - saveBackup: copies a backup zip into Download/Finance backups and keeps
 //   the newest four for that book
@@ -178,12 +178,17 @@ class MainActivity : FlutterFragmentActivity() {
                 "updateWidget" -> {
                     val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
                     val edit = getSharedPreferences(SafeToSpendWidget.PREFS, MODE_PRIVATE).edit()
-                    for (key in listOf("title", "big", "suffix", "tone", "payday", "date", "nextDue")) {
+                    val keys = listOf(
+                        "title", "big", "suffix", "tone", "payday", "date", "nextDue",
+                        "budget", "budgetSpent", "budgetMonth", "budgetHidden"
+                    )
+                    for (key in keys) {
                         val value = args[key] as? String
                         if (value == null) edit.remove(key) else edit.putString(key, value)
                     }
                     edit.apply()
                     SafeToSpendWidget.refresh(this)
+                    BudgetWidget.refresh(this)
                     result.success(null)
                 }
                 "setReminders" -> {

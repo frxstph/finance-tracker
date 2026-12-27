@@ -105,7 +105,7 @@ class DeviceSync {
     ];
   }
 
-  /// What the widget shows: the Safe to spend amount ("₱650" + "a day"),
+  /// What the widgets show: the Safe to spend amount ("₱650" + "a day"),
   /// the date it's from, the next payday (the widget counts the days
   /// itself) and the next bill or loan payment due. Amounts show as ₱••••
   /// while they're hidden in the app (the eye).
@@ -148,6 +148,12 @@ class DeviceSync {
           : DateFormat('yyyy-MM-dd').format(s.payday),
       'date': DateFormat('EEE d MMM').format(now),
       'nextDue': nextDueText(state.upcomingDues, now),
+      // The Everyday budget widget, in centavos; "0" when none is set. It
+      // works out the days and the amount a day itself.
+      'budget': '${b?.budget ?? 0}',
+      'budgetSpent': '${b?.spent ?? 0}',
+      'budgetMonth': DateFormat('yyyy-MM').format(now),
+      'budgetHidden': amountsHidden.value ? '1' : '0',
     };
   }
 

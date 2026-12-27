@@ -10,7 +10,7 @@ class DeviceBridge {
   static const MethodChannel _channel = MethodChannel('finance_tracker/window');
 
   /// What a widget, app icon shortcut or notification opened the app for:
-  /// "scan", "add", "count" or "monthly". Given once; null when nothing.
+  /// "scan", "add", "count", "monthly" or "budget". Given once; null when nothing.
   static Future<String?> takeLaunch() async {
     try {
       return await _channel.invokeMethod<String>('takeLaunch');
@@ -53,7 +53,7 @@ class DeviceBridge {
     }
   }
 
-  /// Sends what the Safe to spend widget shows and redraws it.
+  /// Sends what the home screen widgets show and redraws them.
   static Future<void> updateWidget(Map<String, Object?> data) async {
     try {
       await _channel.invokeMethod<void>('updateWidget', data);
