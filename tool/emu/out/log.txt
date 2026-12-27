@@ -1,0 +1,80 @@
+12-27 03:43:58.754   553  1522 I AppWidgetServiceImpl: addWidgetLocked() AppWidgetId{8:Host{HostId{user:0, app:10209, hostId:77, pkg:ph.patrick.finance_tracker}}:null}
+12-27 03:43:58.754   553  1522 I AppWidgetServiceImpl: Allocated widget id 8 for host HostId{user:0, app:10209, hostId:77, pkg:ph.patrick.finance_tracker}
+12-27 03:43:58.755   553  1522 I AppWidgetServiceImpl: getInstalledProvidersForProfiles() 0
+12-27 03:43:58.756   553  1522 I AppWidgetServiceImpl: notifyProviderInheritance() 0
+12-27 03:43:58.757   553  1724 I AppWidgetServiceImpl: bindAppWidgetId() 0
+12-27 03:43:58.757   553  1724 I AppWidgetServiceImpl: Bound widget 8 to provider ProviderId{user:0, app:10209, cmp:ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.BudgetWidget}}
+12-27 03:43:58.757  4990  4990 I WidgetShots: bound 8 true
+12-27 03:43:58.758   553  1724 I AppWidgetServiceImpl: getAppWidgetInfo() 0
+12-27 03:43:58.801   553  1724 I AppWidgetServiceImpl: getAppWidgetViews() 0
+12-27 03:43:58.802   553  1724 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:58.811   553  1724 I AppWidgetServiceImpl: allocateAppWidgetId() 0
+12-27 03:43:58.811   553  1724 I AppWidgetServiceImpl: addWidgetLocked() AppWidgetId{9:Host{HostId{user:0, app:10209, hostId:77, pkg:ph.patrick.finance_tracker}}:null}
+12-27 03:43:58.811   553  1724 I AppWidgetServiceImpl: Allocated widget id 9 for host HostId{user:0, app:10209, hostId:77, pkg:ph.patrick.finance_tracker}
+12-27 03:43:58.815   553  1724 I AppWidgetServiceImpl: bindAppWidgetId() 0
+12-27 03:43:58.815   553  1724 I AppWidgetServiceImpl: Bound widget 9 to provider ProviderId{user:0, app:10209, cmp:ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.BudgetWidget}}
+12-27 03:43:58.815  4990  4990 I WidgetShots: bound 9 true
+12-27 03:43:58.815   553  1522 I AppWidgetServiceImpl: getAppWidgetInfo() 0
+12-27 03:43:58.815   553  1724 I AppWidgetServiceImpl: getAppWidgetViews() 0
+12-27 03:43:58.815   553  1834 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:58.817   553  1834 I AppWidgetServiceImpl: allocateAppWidgetId() 0
+12-27 03:43:58.817   553  1834 I AppWidgetServiceImpl: addWidgetLocked() AppWidgetId{10:Host{HostId{user:0, app:10209, hostId:77, pkg:ph.patrick.finance_tracker}}:null}
+12-27 03:43:58.817   553  1834 I AppWidgetServiceImpl: Allocated widget id 10 for host HostId{user:0, app:10209, hostId:77, pkg:ph.patrick.finance_tracker}
+12-27 03:43:58.817   553  1522 I AppWidgetServiceImpl: bindAppWidgetId() 0
+12-27 03:43:58.818   553  1522 I AppWidgetServiceImpl: Bound widget 10 to provider ProviderId{user:0, app:10209, cmp:ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.BudgetWidget}}
+12-27 03:43:58.821  4990  4990 I WidgetShots: bound 10 true
+12-27 03:43:58.822   553  1834 I AppWidgetServiceImpl: getAppWidgetInfo() 0
+12-27 03:43:58.822   553  1522 I AppWidgetServiceImpl: getAppWidgetViews() 0
+12-27 03:43:58.822   553  1834 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:58.823   553  1522 I AppWidgetServiceImpl: startListening() 0
+12-27 03:43:58.971   553  1814 I AppWidgetServiceImpl: getInstalledProvidersForProfiles() 0
+12-27 03:43:58.971   553  1724 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:58.971   553  1724 I AppWidgetServiceImpl: cannot find widget for appWidgetId=5 uid=10209 packageName=ph.patrick.finance_tracker
+12-27 03:43:58.977   553  1814 I AppWidgetServiceImpl: notifyProviderInheritance() 0
+12-27 03:43:58.980   553  1814 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:43:58.980   553  1814 I AppWidgetServiceImpl: cannot find widget for appWidgetId=5 uid=10209 packageName=ph.patrick.finance_tracker
+12-27 03:43:58.980   553  1814 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:58.981   553  1814 I AppWidgetServiceImpl: cannot find widget for appWidgetId=6 uid=10209 packageName=ph.patrick.finance_tracker
+12-27 03:43:58.981   553  1814 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:43:58.981   553  1814 I AppWidgetServiceImpl: cannot find widget for appWidgetId=6 uid=10209 packageName=ph.patrick.finance_tracker
+12-27 03:43:58.981   553  1814 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:58.981   553  1814 I AppWidgetServiceImpl: cannot find widget for appWidgetId=7 uid=10209 packageName=ph.patrick.finance_tracker
+12-27 03:43:58.982   553  1814 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:43:58.982   553  1814 I AppWidgetServiceImpl: cannot find widget for appWidgetId=7 uid=10209 packageName=ph.patrick.finance_tracker
+12-27 03:43:58.992   553  1814 D CoreBackPreview: Window{d28339a u0 ph.patrick.finance_tracker/ph.patrick.finance_tracker.WidgetShots}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@61352fd, mPriority=0, mIsAnimationCallback=false}
+12-27 03:43:59.453   553  1814 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:59.461   553   575 I ActivityTaskManager: Displayed ph.patrick.finance_tracker/.WidgetShots for user 0: +1s491ms
+12-27 03:43:59.478   553  1834 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:43:59.480   553   856 D AppWidgetServiceImpl: Trying to notify widget update for package ph.patrick.finance_tracker with widget id: 8
+12-27 03:43:59.482   553   640 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:59.489   553  1724 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:43:59.489   553   856 D AppWidgetServiceImpl: Trying to notify widget update for package ph.patrick.finance_tracker with widget id: 9
+12-27 03:43:59.503   553  1724 I AppWidgetServiceImpl: setAppWidgetHidden() 0
+12-27 03:43:59.560   553  1814 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:43:59.563   553  1814 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:43:59.564   553   856 D AppWidgetServiceImpl: Trying to notify widget update for package ph.patrick.finance_tracker with widget id: 10
+12-27 03:44:03.805  5022  5022 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 03:44:03.808  5022  5022 I AndroidRuntime: Using default boot image
+12-27 03:44:03.808  5022  5022 I AndroidRuntime: Leaving lock profiling enabled
+12-27 03:44:03.923  5022  5022 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 03:44:04.950  5022  5022 D AndroidRuntime: Shutting down VM
+12-27 03:44:05.847   910   955 V WindowManagerShell: Transition requested (#61): android.os.BinderProxy@bd92f19 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=20 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=ph.patrick.finance_tracker/.WidgetShots } baseActivity=ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.WidgetShots} topActivity=ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.MainActivity} origActivity=null realActivity=ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.WidgetShots} numActivities=2 lastActiveTime=193468 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e28dbde} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{61771bf ph.patrick.finance_tracker.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 61 }
+12-27 03:44:06.332   910   955 V WindowManagerShell: onTransitionReady (#61) android.os.BinderProxy@bd92f19: {id=61 t=OPEN f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{94b324f u0 ph.patrick.finance_tracker/.MainActivity)/@0x55dd08c sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) d=-1->0 r=-1->0:-1 bc=ffffffff component=ph.patrick.finance_tracker/.MainActivity},{null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{9bba13d u0 ph.patrick.finance_tracker/.WidgetShots)/@0x6c4a3d5 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=ffffffff component=ph.patrick.finance_tracker/.WidgetShots}]}
+12-27 03:44:06.332   910   955 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=61 t=OPEN f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{94b324f u0 ph.patrick.finance_tracker/.MainActivity)/@0x55dd08c sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) d=-1->0 r=-1->0:-1 bc=ffffffff component=ph.patrick.finance_tracker/.MainActivity},{null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{9bba13d u0 ph.patrick.finance_tracker/.WidgetShots)/@0x6c4a3d5 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=ffffffff component=ph.patrick.finance_tracker/.WidgetShots}]}
+12-27 03:44:06.332   910   955 V WindowManagerShell: start default transition animation, info = {id=61 t=OPEN f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{94b324f u0 ph.patrick.finance_tracker/.MainActivity)/@0x55dd08c sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) d=-1->0 r=-1->0:-1 bc=ffffffff component=ph.patrick.finance_tracker/.MainActivity},{null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{9bba13d u0 ph.patrick.finance_tracker/.WidgetShots)/@0x6c4a3d5 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=ffffffff component=ph.patrick.finance_tracker/.WidgetShots}]}
+12-27 03:44:06.332   553   575 V WindowManager: Sent Transition (#61) createdAt=12-27 03:44:05.839 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=20 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=ph.patrick.finance_tracker/.WidgetShots } baseActivity=ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.WidgetShots} topActivity=ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.MainActivity} origActivity=null realActivity=ComponentInfo{ph.patrick.finance_tracker/ph.patrick.finance_tracker.WidgetShots} numActivities=2 lastActiveTime=193468 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{73e548c Task{2326d32 #20 type=standard A=10209:ph.patrick.finance_tracker}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{832b6e9 ph.patrick.finance_tracker.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 61 }
+12-27 03:44:06.333   553   575 V WindowManager:         {null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{9bba13d u0 ph.patrick.finance_tracker/.WidgetShots)/@0x8ebe322 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=ffffffff component=ph.patrick.finance_tracker/.WidgetShots}
+12-27 03:44:06.523  4990  4990 D VRI[WidgetShots]: visibilityChanged oldVisibility=true newVisibility=false
+12-27 03:44:07.152   553   640 I AppWidgetServiceImpl: getAppWidgetIds() 0
+12-27 03:44:07.153   553   640 I AppWidgetServiceImpl: getAppWidgetIds() 0
+12-27 03:44:07.153   553  1814 I AppWidgetServiceImpl: getInstalledProvidersForProfiles() 0
+12-27 03:44:07.154   553   640 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:44:07.156   553  1814 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:44:07.158   553  1814 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:44:07.158   553   856 D AppWidgetServiceImpl: Trying to notify widget update for package ph.patrick.finance_tracker with widget id: 8
+12-27 03:44:07.159   553   640 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:44:07.159   553   856 D AppWidgetServiceImpl: Trying to notify widget update for package ph.patrick.finance_tracker with widget id: 9
+12-27 03:44:07.159   553   640 I AppWidgetServiceImpl: getAppWidgetOptions() 0
+12-27 03:44:07.162   553   640 I AppWidgetServiceImpl: updateAppWidgetIds() 0
+12-27 03:44:07.163   553   856 D AppWidgetServiceImpl: Trying to notify widget update for package ph.patrick.finance_tracker with widget id: 10
+12-27 03:44:07.166   553   640 I AppWidgetServiceImpl: notifyProviderInheritance() 0
