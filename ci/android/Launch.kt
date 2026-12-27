@@ -5,7 +5,8 @@ import android.content.Context
 import android.content.Intent
 
 // Opens the app straight into one action: "scan" (the scan camera), "add"
-// (Add entry), "count" (Count my cash) or "monthly" (the Monthly tab).
+// (Add entry), "count" (Count my cash), "monthly" (the Monthly tab) or
+// "budget" (the everyday budget).
 // MainActivity keeps it until the app asks for it ("takeLaunch").
 object Launch {
     const val EXTRA = "launch"
@@ -22,7 +23,7 @@ object Launch {
     fun pending(context: Context, action: String, notification: Int = 0): PendingIntent =
         PendingIntent.getActivity(
             context,
-            100 + listOf("scan", "add", "count", "monthly").indexOf(action).coerceAtLeast(0),
+            100 + listOf("scan", "add", "count", "monthly", "budget").indexOf(action).coerceAtLeast(0),
             intent(context, action).putExtra("notification", notification),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

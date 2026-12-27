@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everyday budget in one row. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        android:id="@+id/budget_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="14dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/budget_big"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-condensed"
+                    android:maxLines="1"
+                    android:text="₱4,250"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="27sp" />
+
+                <TextView
+                    android:id="@+id/budget_suffix"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:text="budget left"
+                    android:textColor="#FFD8D3C8"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/budget_side"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:maxLines="1"
+                    android:text="₱850 a day"
+                    android:textColor="#FFD8D3C8"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp">
+
+                <ProgressBar
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:id="@+id/budget_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="7dp"
+                    android:importantForAccessibility="no"
+                    android:indeterminate="false"
+                    android:max="1000"
+                    android:progress="646"
+                    android:progressDrawable="@drawable/widget_bar" />
+
+                <ProgressBar
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:id="@+id/budget_bar_nearly"
+                    android:layout_width="match_parent"
+                    android:layout_height="7dp"
+                    android:importantForAccessibility="no"
+                    android:indeterminate="false"
+                    android:max="1000"
+                    android:progress="646"
+                    android:progressDrawable="@drawable/widget_bar_orange"
+                    android:visibility="gone" />
+
+                <ProgressBar
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:id="@+id/budget_bar_over"
+                    android:layout_width="match_parent"
+                    android:layout_height="7dp"
+                    android:importantForAccessibility="no"
+                    android:indeterminate="false"
+                    android:max="1000"
+                    android:progress="646"
+                    android:progressDrawable="@drawable/widget_bar_red"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/budget_add"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="14dp"
+            android:background="@drawable/widget_scan_button"
+            android:contentDescription="Add a spend">
+
+            <ImageView
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_ic_add" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

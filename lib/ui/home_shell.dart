@@ -17,6 +17,7 @@ import 'bill_form_page.dart';
 import 'books_pages.dart';
 import 'calculator_page.dart';
 import 'bills_page.dart';
+import 'budget_sheet.dart';
 import 'dashboard_page.dart';
 import 'entries_page.dart';
 import 'import_page.dart';
@@ -69,6 +70,7 @@ class _HomeShellState extends State<HomeShell>
 
   /// Plan ahead was on when you left Dashboard.
   bool _leftPlanAhead = false;
+  bool _budgetOpen = false;
 
   late final List<Widget> _tabs = <Widget>[
     DashboardPage(planAhead: _planAhead),
@@ -205,7 +207,19 @@ class _HomeShellState extends State<HomeShell>
         }
       case 'monthly':
         _show(2);
+      case 'budget':
+        _openBudget();
     }
+  }
+
+  /// From the budget widget: the budget, over the Dashboard. Tapping the
+  /// widget again while it's open doesn't open a second one.
+  Future<void> _openBudget() async {
+    if (_budgetOpen) return;
+    _budgetOpen = true;
+    if (_index != 0) _goTo(0);
+    await showBudgetSheet(context);
+    _budgetOpen = false;
   }
 
   /// A new book opens the 3-step setup once; so does a first start with
